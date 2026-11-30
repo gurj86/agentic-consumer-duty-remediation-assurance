@@ -8,6 +8,7 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
     def test_fixtures(self):
         fixtures = cases()
         self.assertEqual(len(fixtures), 8)
+        self.assertTrue(fixtures["RTL-01"]["high_impact"])
         self.assertEqual(len({c["industry"] for c in fixtures.values()}), 8)
         for c in fixtures.values():
             self.assertTrue(c["task"] and c["rubric"] and c["policy_version"])
