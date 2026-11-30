@@ -74,6 +74,14 @@ async def bifd_page():
     return HTMLResponse(Path(__file__).with_name("bifd.html").read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
 
 
+@app.get("/bifd/demo.js", include_in_schema=False)
+async def bifd_demo_script():
+    return Response(
+        Path(__file__).with_name("bifd_demo.js").read_text(encoding="utf-8"),
+        media_type="text/javascript",
+        headers={"Cache-Control": "no-store"},
+    )
+
 
 @app.get("/vehicle-quality", response_class=HTMLResponse)
 async def vehicle_quality_page():

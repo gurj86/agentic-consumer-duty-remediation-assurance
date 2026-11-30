@@ -1,0 +1,239 @@
+const demoCases = [
+  {
+    id: "BIFD-DEMO-FAIL", title: "Unaffordable repayment plan", theme: "Affordability",
+    agreement: "PCP", recommendation: "Fail",
+    notes: {
+      circumstances: "Fictional customer had reduced working hours and missed two instalments.",
+      investigation: "Recorded monthly disposable income of £120.",
+      actions: "Agreed £200 monthly repayment for six months.",
+      rationale: "Customer verbally agreed, so handler considered the plan affordable.",
+      forbearance: "No alternative option recorded.",
+      vulnerability: "Customer reported difficulty paying essential bills.",
+      followup: "No review date documented.",
+      outcome: "Subsequent outcome not yet known.",
+      observations: "Compare documented rationale with call evidence."
+    },
+    call: {
+      purpose: "Initial arrears discussion",
+      notes: "Customer described difficulty meeting essential bills.",
+      support: "No additional affordability questions noted.",
+      commitments: "Customer agreed to £200 monthly.",
+      timestamps: "03:10 — essential bills discussed; 06:20 — arrangement agreed.",
+      differences: "Call observations do not establish affordability."
+    },
+    findings: [
+      ["Q01", "Pass", "circumstances", "Reduced hours and missed instalments were recorded.", "CONC 7.3"],
+      ["Q05", "Fail", "actions", "The £200 monthly commitment exceeds recorded disposable income by £80.", "CONC 7.3", "Reassess the budget and agree a sustainable option.", "investigation"],
+      ["Q06", "Further review", "forbearance", "The record does not establish whether alternatives were discussed.", "CONC 7.3", "Check the full listening record or linked notes."],
+      ["Q15", "Fail", "rationale", "Verbal agreement was treated as affordability despite the documented £80 shortfall.", "CONC 7.3", "Document the evidence supporting the decision.", "investigation"],
+      ["Q17", "Further review", "followup", "The evidence does not establish whether a review was booked elsewhere.", "PRIN 2A", "Check the diary and confirmation sent to the customer."],
+      ["Q19", "Further review", "outcome", "Subsequent outcome is unknown.", "PRIN 2A", "Check payment and contact history before attributing detriment."]
+    ],
+    summary: {
+      rationale: "The documented arrangement exceeds the stated monthly budget by £80. The rationale relies on verbal agreement rather than the budget.",
+      actual_harm: "Unknown. Subsequent events are unavailable.",
+      potential_harm: "The customer may miss payments or divert money from essential bills.",
+      feedback: "Recheck the budget, discuss sustainable alternatives and record the agreed follow-up."
+    }
+  },
+  {
+    id: "BIFD-DEMO-PASS", title: "Sustainable temporary support", theme: "Forbearance",
+    agreement: "Hire purchase", recommendation: "Pass",
+    notes: {
+      circumstances: "The customer reported a temporary reduction in shifts and requested help before the next instalment.",
+      investigation: "The handler confirmed income and essential costs with the customer, leaving £160 per month after priority commitments.",
+      actions: "A £90 monthly plan was agreed for two months, leaving £70 above the recorded budget for essentials and priority commitments.",
+      rationale: "The customer expected shifts to recover within two months. The handler confirmed the £90 amount allowed for variable household costs.",
+      forbearance: "The handler compared a short payment pause with reduced instalments and offered independent debt advice. The customer preferred the reduced plan.",
+      vulnerability: "The handler asked whether health, communication or other circumstances affected access to support. The customer requested written information and confirmed email was suitable.",
+      followup: "Written confirmation was sent and a review was booked before the plan ended. The customer was given a route to ask for an earlier review.",
+      outcome: "At the scheduled review both reduced payments had cleared. The customer reported essential bills were up to date and confirmed shifts had recovered.",
+      observations: "The call and case record agree on the budget, amount, duration, written confirmation and review date."
+    },
+    call: {
+      purpose: "Discuss temporary income reduction and support.",
+      notes: "The handler acknowledged the difficulty, asked open questions about the budget, and gave the customer time to consider the options.",
+      support: "The handler explained the duration, remaining arrears and how the arrangement would be reported. The customer accurately repeated the amount and review date.",
+      commitments: "Written confirmation and a review before expiry were agreed.",
+      timestamps: "04:20 — budget discussed; 09:15 — options compared; 12:40 — customer confirmed understanding."
+    },
+    findings: [
+      ["Q01", "Pass", "circumstances", "The income shock and request for support were identified.", "CONC 7.3"],
+      ["Q02", "Pass", "investigation", "The budget included essential and priority commitments.", "CONC 7.3"],
+      ["Q03", "Pass", "CALL-1.notes", "Open questions let the customer explain their budget.", "CONC 7.3"],
+      ["Q04", "Pass", "investigation", "Income and essential costs were confirmed before setting the payment.", "CONC 7.3"],
+      ["Q05", "Pass", "actions", "The payment leaves a £70 buffer after essential and priority costs.", "CONC 7.3"],
+      ["Q06", "Pass", "forbearance", "A payment pause and a reduced plan were compared.", "CONC 7.3"],
+      ["Q07", "Pass", "rationale", "The duration and amount reflect temporary reduced shifts and variable costs.", "CONC 7.3"],
+      ["Q08", "Pass", "vulnerability", "The handler checked for barriers to accessing support.", "FG21/1"],
+      ["Q09", "Pass", "vulnerability", "The preferred communication format and channel were checked.", "FG21/1"],
+      ["Q10", "Pass", "followup", "The agreed written information was sent.", "FG21/1"],
+      ["Q11", "Pass", "CALL-1.notes", "The handler acknowledged the difficulty and allowed time to consider options.", "PRIN 2A"],
+      ["Q12", "Pass", "CALL-1.support", "The handler explained implications and checked understanding.", "PRIN 2A"],
+      ["Q13", "Pass", "forbearance", "Independent debt advice was offered.", "CONC 7.3"],
+      ["Q14", "Pass", "observations", "The material terms agree across records.", "PRIN 2A"],
+      ["Q15", "Pass", "rationale", "The recorded rationale connects duration and amount to the circumstances.", "CONC 7.3"],
+      ["Q16", "Pass", "followup", "Confirmation and review booking were completed.", "PRIN 2A"],
+      ["Q17", "Pass", "followup", "A review was booked with a route to request earlier help.", "CONC 7.3"],
+      ["Q18", "Pass", "actions", "The repayment was set below the available budget.", "PRIN 2A"],
+      ["Q19", "Pass", "outcome", "Follow-up supports absence of evidenced detriment in the review period.", "PRIN 2A"],
+      ["Q20", "Pass", "outcome", "Follow-up supports a sustainable outcome over the period assessed.", "PRIN 2A", null, "actions"]
+    ],
+    summary: {
+      rationale: "The temporary arrangement was budgeted, explained and reviewed. The notes support the customer's preference for written information.",
+      actual_harm: "No detriment attributable to the handling is evidenced in the period reviewed.",
+      potential_harm: "Income could remain reduced. The booked review and earlier contact route supported reassessment.",
+      feedback: "Continue recording the budget buffer, the options discussed and the confirmation of understanding."
+    }
+  },
+  {
+    id: "BIFD-DEMO-REVIEW", title: "Support adjustment still unverified", theme: "Vulnerability support",
+    agreement: "PCP", recommendation: "Further review",
+    notes: {
+      circumstances: "The customer reported reduced income and requested temporary help.",
+      investigation: "The verified monthly budget left £110 after essential bills and priority commitments.",
+      actions: "An interim monthly payment of £55 was agreed pending a review in four weeks.",
+      vulnerability: "The customer requested a written summary because concentrating during calls was difficult.",
+      followup: "The handler recorded that written confirmation would be sent. The outbound message history was unavailable to the reviewer.",
+      outcome: "The review date has not been reached."
+    },
+    call: {
+      purpose: "Discuss reduced payments and communication needs.",
+      notes: "The handler acknowledged the communication request and checked which written format was preferred.",
+      commitments: "The handler promised a written summary.",
+      timestamps: "05:30 — communication preference discussed; 08:10 — written summary promised."
+    },
+    findings: [
+      ["Q04", "Pass", "investigation", "A verified budget was recorded.", "CONC 7.3"],
+      ["Q05", "Pass", "actions", "The interim amount leaves £55 of the verified monthly budget available.", "CONC 7.3", null, "investigation"],
+      ["Q08", "Pass", "vulnerability", "The communication need was identified.", "FG21/1"],
+      ["Q09", "Pass", "CALL-1.notes", "The handler explored the preferred format.", "FG21/1"],
+      ["Q10", "Further review", "followup", "The agreed adjustment is recorded, but delivery cannot be verified.", "FG21/1", "Check the outbound message and confirm the format."],
+      ["Q16", "Further review", "followup", "Completion of the commitment is unverified.", "PRIN 2A", "Obtain the dispatch record."],
+      ["Q19", "Further review", "outcome", "There is insufficient follow-up evidence to assess detriment.", "PRIN 2A", "Review subsequent contacts and outcomes."]
+    ],
+    original: ["Q10", "Pass", "CALL-1.commitments", "The original assessment treated the promise of a written summary as evidence of delivery.", "FG21/1"],
+    challenge: "Q10: The call confirms a promise. The outbound history needed to establish delivery was unavailable.",
+    summary: {
+      rationale: "The interim payment has budget support. The evidence leaves delivery of the agreed communication adjustment unresolved.",
+      actual_harm: "Unknown. No subsequent outcome is available.",
+      potential_harm: "Without the written summary the customer may have difficulty retaining the arrangement details.",
+      feedback: "Verify dispatch and format before closing the support finding."
+    }
+  }
+];
+
+function demoFinding(demo, [question_id, status, source, rationale, reference, action, extraSource]) {
+  const evidence = [source, extraSource].filter(Boolean).map(key => key.startsWith("CALL-1.")
+    ? {source: key, excerpt: demo.call[key.slice(7)]}
+    : {source: "CASE." + key, excerpt: demo.notes[key]});
+  return {question_id, status, rationale, reference, evidence, reviewer_action: action || "Verify against the cited evidence during human QA."};
+}
+
+function loadDemo(demo) {
+  clearCase();
+  $("ref").value = demo.id;
+  $("agreement").value = demo.agreement;
+  for (const [key] of fields) $("case-" + key).value = demo.notes[key] || "";
+  $("calls").replaceChildren();
+  addCall(demo.call);
+  const findings = demo.findings.map(row => demoFinding(demo, row));
+  const original = demo.original ? [demoFinding(demo, demo.original)] : [];
+  const references = Object.fromEntries([...new Set(findings.map(finding => finding.reference))]
+    .map(name => [name, sourceLinks[name]]));
+  render({
+    recommendation: demo.recommendation, findings, summary: demo.summary,
+    agents_consulted: [], references, original_challenged_findings: original,
+    governance: {concerns: demo.challenge ? [demo.challenge] : [], challenged_questions: original.map(finding => finding.question_id)}
+  }, demo);
+  $("assessment-heading").focus({preventScroll: true});
+}
+
+const outcomeStyles = {"Pass": "pass", "Fail": "fail", "Further review": "review"};
+const outcomes = Object.keys(outcomeStyles);
+const themes = [...new Set(demoCases.map(demo => demo.theme))];
+
+function demoButton(text, handler, className = "secondary") {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = text;
+  button.className = className;
+  button.onclick = handler;
+  return button;
+}
+
+function chartRow(label, count, total, handler, selected) {
+  const row = demoButton(label + " · " + count, handler, "chart-row");
+  row.setAttribute("aria-pressed", selected);
+  const track = document.createElement("span");
+  track.className = "chart-track";
+  track.setAttribute("aria-hidden", "true");
+  const fill = document.createElement("span");
+  fill.style.width = (total ? count / total * 100 : 0) + "%";
+  track.append(fill);
+  row.append(track);
+  return row;
+}
+
+function updateDashboard(focusTarget) {
+  const outcome = $("demo-outcome").value;
+  const theme = $("demo-theme").value;
+  const byTheme = demoCases.filter(demo => !theme || demo.theme === theme);
+  const byOutcome = demoCases.filter(demo => !outcome || demo.recommendation === outcome);
+  const visible = byTheme.filter(demo => !outcome || demo.recommendation === outcome);
+  $("demo-total").textContent = visible.length + " of " + demoCases.length + " synthetic cases shown";
+  $("demo-kpis").replaceChildren();
+  $("outcome-chart").replaceChildren();
+  $("theme-chart").replaceChildren();
+  $("demo-matches").replaceChildren();
+
+  const filter = (id, value, source) => {
+    $(id).value = $(id).value === value ? "" : value;
+    updateDashboard(source);
+  };
+  for (const name of outcomes) {
+    const count = byTheme.filter(demo => demo.recommendation === name).length;
+    const selected = outcome === name;
+    const selectOutcome = source => () => filter("demo-outcome", name, source);
+    const kpi = demoButton(name, selectOutcome("kpi-" + outcomeStyles[name]), "demo-kpi " + outcomeStyles[name]);
+    kpi.id = "kpi-" + outcomeStyles[name];
+    kpi.setAttribute("aria-pressed", selected);
+    const number = document.createElement("strong");
+    number.textContent = count;
+    kpi.prepend(number);
+    $("demo-kpis").append(kpi);
+    const rowId = "chart-" + outcomeStyles[name];
+    const row = chartRow(name, count, byTheme.length, selectOutcome(rowId), selected);
+    row.id = rowId;
+    $("outcome-chart").append(row);
+  }
+  for (const [index, name] of themes.entries()) {
+    const count = byOutcome.filter(demo => demo.theme === name).length;
+    const rowId = "theme-chart-" + index;
+    const row = chartRow(name, count, byOutcome.length, () => filter("demo-theme", name, rowId), theme === name);
+    row.id = rowId;
+    $("theme-chart").append(row);
+  }
+  for (const demo of visible) {
+    const item = document.createElement("li");
+    item.append(demoButton(demo.title + " · " + demo.recommendation, () => loadDemo(demo)));
+    $("demo-matches").append(item);
+  }
+  $("demo-empty").hidden = Boolean(visible.length);
+  if (focusTarget) $(focusTarget).focus();
+}
+
+for (const demo of demoCases) {
+  $("demo-loaders").append(demoButton("Load " + demo.recommendation + " example", () => loadDemo(demo)));
+}
+for (const [id, names] of [["demo-outcome", outcomes], ["demo-theme", themes]]) {
+  const select = $(id);
+  for (const name of names) select.add(new Option(name, name));
+  select.onchange = () => updateDashboard();
+}
+$("demo-reset").onclick = () => {
+  $("demo-outcome").value = "";
+  $("demo-theme").value = "";
+  updateDashboard();
+};
+updateDashboard();
