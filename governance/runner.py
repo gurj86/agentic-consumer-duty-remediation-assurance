@@ -26,8 +26,8 @@ def cases():
         task, rubric = TASKS[key]
         case.update(task=task, rubric=rubric, policy_version="fictional-v1",
                     candidate_model="synthetic fixture (not live model output)",
-                    high_impact=key in {"FIN-01","HLT-01","INS-01","MFG-01","HR-01"},
-                    reviewer_role="Designated business reviewer",
+                    high_impact=key in {"FIN-01","HLT-01","INS-01","RTL-01","MFG-01","HR-01"},
+                    reviewer_role="Refund manager" if key == "RTL-01" else "Designated business reviewer",
                     references=list(case["evidence"]))
         if key == "LOG-01":
             case["references"] = []
