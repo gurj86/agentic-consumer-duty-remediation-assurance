@@ -18,4 +18,5 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m compileall -q app.py bifd_workflow.py test_bifd.py
       - run: python -m unittest test_bifd -v
-      - run: python -c "from app import app; assert any(r.path == '/bifd' for r in app.routes); assert any(r.path == '/api/bifd/run' for r in app.routes)"
+      - run: node test_bifd_frontend.cjs
+      - run: python -c "from app import app; assert {'/bifd', '/bifd/demo.js', '/api/bifd/run'} <= {r.path for r in app.routes}"
