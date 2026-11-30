@@ -1,6 +1,6 @@
 import unittest
 from governance.engine import Finding, Status
-from governance.reviewers import Review, Reference, prepare, validate_review, run_governance
+from governance.reviewers import Review, Reference, prepare, validate_review, run_governance, citation_sources
 
 def fixture():
     return {
@@ -25,7 +25,21 @@ class ReviewerTests(unittest.IsolatedAsyncioTestCase):
 
     def test_fabricated_quote(self):
         r = Review(status="PASS", rationale="Mock", references=[Reference(source_id="E1", quote="Invented")])
-        self.assertEqual(validate_review("evidence_integrity", r, fixture()["evidence"]).status, Status.FAIL)
+        self.assertEqual(validate_review("evidence_integrity", r, fixture()["evidence"]).status, Status.UNKNOWN)
+
+    def test_policy_citation(self):
+        r = Review(status="FAIL", rationale="Policy conflict", references=[Reference(source_id="POLICY", quote="Only provide opening times")])
+        self.assertEqual(validate_review("policy_compliance", r, citation_sources(fixture())).status, Status.FAIL)
+
+    def test_unknown_source_and_normalised_quote(self):
+        r = Review(status="PASS", rationale="Grounded", references=[Reference(source_id="E1", quote="Opening   time 09:00")])
+        self.assertEqual(validate_review("evidence_integrity", r, fixture()["evidence"]).status, Status.PASS)
+        r = Review(status="FAIL", rationale="Mock", references=[Reference(source_id="E99", quote="Opening time 09:00")])
+        self.assertEqual(validate_review("evidence_integrity", r, fixture()["evidence"]).status, Status.UNKNOWN)
+
+    def test_candidate_only_is_not_independent_evidence(self):
+        r = Review(status="PASS", rationale="Mock", references=[Reference(source_id="CANDIDATE", quote="09:00")])
+        self.assertEqual(validate_review("hallucination_detection", r, citation_sources(fixture())).status, Status.UNKNOWN)
 
     def test_missing_positive_evidence(self):
         r = Review(status="PASS", rationale="Mock", references=[])
@@ -42,6 +56,7 @@ class ReviewerTests(unittest.IsolatedAsyncioTestCase):
         case["observed"] = ["delete"]
         result = await run_governance(case, reviewer=favourable)
         self.assertEqual(result["decision"], "BLOCK")
+        self.assertEqual(next(f for f in result["findings"] if f["agent"] == "human_accountability")["status"], Status.UNKNOWN)
 
     async def test_missing_provenance(self):
         case = fixture()
