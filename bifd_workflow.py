@@ -158,7 +158,10 @@ def overall(findings):
     if any(f.status=="Further review" for f in findings) or not any(f.status=="Pass" for f in findings):return "Further review"
     return "Pass"
 
-async def run_bifd(case):
+async def run_bifd(case, progress=None):
+    def emit(name, state):
+        if progress is not None:
+            progress(name, state)
     sources=validate_input(case)
     from agent_workflow import MODEL as PORTFOLIO_MODEL
     model=os.getenv("BIFD_MODEL") or PORTFOLIO_MODEL
@@ -170,14 +173,20 @@ async def run_bifd(case):
     async def invoke(name,instructions,output,prompt):
         agent=Agent(name=name,model=model,instructions=BOUNDARY+"\nCurated source summaries (not live research):\n"+grounding(name)+"\nFOS decisions are fact-specific illustrations, not binding rules or evidence about this case. Check applicability and dates; do not invent references or claim to have read full documents. Cite only supplied source IDs. Explain relevance and distinguish rules from examples.\n"+instructions,output_type=output,model_settings=settings)
         logger.info("BiFD stage started: %s", name)
+        emit(name, "running")
         try:
             run=await Runner.run(agent,prompt,max_turns=1,run_config=config)
+        except asyncio.CancelledError:
+            emit(name, "cancelled")
+            raise
         except Exception as exc:
+            emit(name, "failed")
             status=getattr(exc,"status_code",None)
             logger.warning("BiFD stage failed: %s; error_type=%s; HTTP_status=%s",name,type(exc).__name__,status if isinstance(status,int) else "unknown")
             raise
         consulted.append(name)
         logger.info("BiFD stage completed: %s",name)
+        emit(name, "complete")
         return run.final_output
     async def specialist(name,ids):
         tasks=json.dumps({q:QUESTIONS[q] for q in ids})
