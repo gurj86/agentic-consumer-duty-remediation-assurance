@@ -139,24 +139,57 @@ function demoFinding(demo, [question_id, status, source, rationale, reference, a
   return {question_id, status, rationale, reference, evidence, reviewer_action: action || "Verify against the cited evidence during human QA."};
 }
 
-function loadDemo(demo) {
-  setMode("live",false);
+function loadSampleEvidence(demo) {
   clearCase();
   $("ref").value = demo.id;
   $("agreement").value = demo.agreement;
   for (const [key] of fields) $("case-" + key).value = demo.notes[key] || "";
   $("calls").replaceChildren();
   addCall(demo.call);
+  $("sample-status").textContent = demo.title + " loaded. Confirm the fictional data and run the review when ready.";
+}
+
+function showSimulatedCase(demo) {
   const findings = demo.findings.map(row => demoFinding(demo, row));
   const original = demo.original ? [demoFinding(demo, demo.original)] : [];
-  const references = Object.fromEntries([...new Set(findings.map(finding => finding.reference))]
-    .map(name => [name, sourceLinks[name]]));
-  render({
-    recommendation: demo.recommendation, findings, summary: demo.summary,
-    agents_consulted: [], references, original_challenged_findings: original,
-    governance: {concerns: demo.challenge ? [demo.challenge] : [], challenged_questions: original.map(finding => finding.question_id)}
-  }, demo);
-  $("assessment-heading").focus({preventScroll: true});
+  const result = {
+    original_challenged_findings: original,
+    governance: {concerns: demo.challenge ? [demo.challenge] : []}
+  };
+  const panel = $("mi-case-result");
+  $("mi-case-title").textContent = demo.title;
+  panel.replaceChildren();
+  line(panel, "Synthetic reference", demo.id);
+  line(panel, "Simulated recommendation", demo.recommendation);
+  line(panel, "QA rationale", demo.summary.rationale);
+  line(panel, "Actual harm evidence", demo.summary.actual_harm);
+  line(panel, "Potential harm", demo.summary.potential_harm);
+  line(panel, "Draft handler feedback", demo.summary.feedback);
+  line(panel, "Illustrative scope", findings.length + " of " + questions.length + " testing questions shown.");
+
+  const evidence = document.createElement("details");
+  const heading = document.createElement("summary");
+  heading.textContent = "Case evidence and call listening";
+  evidence.append(heading);
+  line(evidence, "Agreement type", demo.agreement);
+  for (const [key, label] of fields) if (demo.notes[key]) line(evidence, label, demo.notes[key]);
+  for (const [key, label] of callFields) if (demo.call[key]) line(evidence, label, demo.call[key]);
+  panel.append(evidence);
+  for (const finding of findings) {
+    const card = document.createElement("article");
+    card.className = "finding";
+    const title = document.createElement("h3");
+    title.textContent = finding.question_id + " — " + questions[Number(finding.question_id.slice(1)) - 1];
+    card.append(title);
+    line(card, "Finding", finding.status);
+    line(card, "Rationale", finding.rationale);
+    for (const item of finding.evidence) line(card, item.source, item.excerpt);
+    line(card, "Reference", finding.reference);
+    line(card, "Reviewer action", finding.reviewer_action);
+    appendDecisionTrail(card, finding, result);
+    panel.append(card);
+  }
+  $("mi-case").showModal();
 }
 
 const outcomeStyles = {"Pass": "pass", "Fail": "fail", "Further review": "review"};
@@ -226,7 +259,7 @@ function updateDashboard(focusTarget) {
   }
   for (const demo of visible) {
     const item = document.createElement("li");
-    item.append(demoButton(demo.title + " · " + demo.recommendation, () => loadDemo(demo)));
+    item.append(demoButton(demo.title + " · " + demo.recommendation, () => showSimulatedCase(demo)));
     $("demo-matches").append(item);
   }
   const rows=visible.flatMap(demo=>demo.findings);
@@ -243,9 +276,17 @@ function updateDashboard(focusTarget) {
   if (focusTarget) $(focusTarget).focus();
 }
 
-for (const demo of demoCases) {
-  $("demo-loaders").append(demoButton(demo.title + " · " + demo.recommendation, () => loadDemo(demo)));
+const primaryDemo = demoCases.find(demo => demo.id === "BIFD-DEMO-FAIL");
+const sampleSelect = $("live-sample");
+$("load-primary").onclick = () => loadSampleEvidence(primaryDemo);
+for (const demo of demoCases.filter(demo => demo !== primaryDemo)) {
+  sampleSelect.add(new Option(demo.title, demo.id));
 }
+sampleSelect.onchange = () => { $("load-other").disabled = !sampleSelect.value; };
+$("load-other").onclick = () => {
+  const demo = demoCases.find(item => item.id === sampleSelect.value);
+  if (demo) loadSampleEvidence(demo);
+};
 for (const [id, names] of [["demo-outcome", outcomes], ["demo-theme", themes]]) {
   const select = $(id);
   for (const name of names) select.add(new Option(name, name));
