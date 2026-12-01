@@ -251,11 +251,14 @@ $("coach-ai").onclick=async()=>{
  if(epoch!==coachingEpoch||reviewRevision!==revision)return;
  if(fingerprint!==coachingFingerprint()){resetCoachingAdvice();return}
  coachingAdvice={fingerprint,recommendations:result.recommendations};
- for(const a of result.recommendations){const card=document.createElement("article");card.className="finding";line(card,coachingTitle(a),a.priority+" suggested priority");line(card,"Findings covered",a.question_ids.join(", "));line(card,"Potential root cause (unverified)",a.potential_root_cause);line(card,"Feedback",a.feedback);line(card,"Learning activity",a.learning_activity);line(card,"Success measure",a.success_measure);line(card,"Suggested follow-up",a.followup);$("coach-ai-results").append(card)}
+ for(const a of result.recommendations){const card=document.createElement("article");card.className="finding";line(card,coachingTitle(a),a.priority+" suggested priority");line(card,"Findings covered",a.question_ids.join(", "));line(card,"Potential root cause (unverified)",a.potential_root_cause);line(card,"Feedback",coachingFeedback(a));line(card,"Learning activity",a.learning_activity);line(card,"Success measure",a.success_measure);line(card,"Suggested follow-up",a.followup);$("coach-ai-results").append(card)}
  $("coach-ai-approval").style.display="block";
  status.textContent="Review the exercises below before adding them to your PDF.";
  }catch(e){if(epoch===coachingEpoch&&reviewRevision===revision)$("coach-ai-status").textContent=e.message;}finally{if(epoch===coachingEpoch)$("coach-ai").disabled=false}
 };
+function coachingFeedback(advice){
+ return advice.feedback.replace(/ ?\((?:CASE|CALL-\d+)\.[a-z_]+\)/gi,"").trim();
+}
 function coachingTitle(advice){
  const question=Number(advice.question_ids[0].slice(1));
  return coachingThemes.find(theme=>theme.ids.includes(question))?.title||"Coaching exercise";
@@ -315,7 +318,7 @@ function exportCoaching(){
   const evidence=focus.findings.flatMap(f=>f.evidence).find(item=>item.excerpt?.trim());
   const observed=evidence?.excerpt.trim().match(/^.{1,220}(?:\s|$)/)?.[0].trim()||evidence?.excerpt.trim().slice(0,220);
   if(observed)details(area,"What the reviewer saw",observed+(observed.length<evidence.excerpt.trim().length?"…":""));
-  details(area,"Why it matters",exercise?.feedback||focus.measure);
+  details(area,"Why it matters",exercise?coachingFeedback(exercise):focus.measure);
   details(area,"Try this next time",focus.practice);
   el("p","Findings covered: "+focus.findings.map(f=>f.question_id).join(", "),feedback).className="pack-meta";
  }else{
@@ -347,7 +350,7 @@ function exportCoaching(){
   for(const theme of others){
    const support=exerciseFor(theme);
    const area=card(extra,theme.title);
-   if(support)el("p",support.feedback,area);
+   if(support)el("p",coachingFeedback(support),area);
    row(area,"Try this",support?.learning_activity||theme.practice);
    row(area,"What good looks like",support?.success_measure||theme.measure);
    if(support?.followup)row(area,"Check in",support.followup);
