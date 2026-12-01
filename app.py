@@ -1,6 +1,7 @@
 import asyncio
 import csv
 import io
+import json
 import os
 import time
 from collections import defaultdict, deque
@@ -8,7 +9,7 @@ from pathlib import Path
 
 from docx import Document
 from fastapi import FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, Response
+from fastapi.responses import HTMLResponse, Response, StreamingResponse
 from openpyxl import load_workbook
 from pydantic import BaseModel
 from pypdf import PdfReader
@@ -57,6 +58,40 @@ async def bifd_run(request: Request):
     _bifd_usage.append(now)
     _bifd_active += 1
     _bifd_stats["started"] += 1
+    if request.headers.get("accept") == "application/x-ndjson":
+        async def events():
+            global _bifd_active
+            queue = asyncio.Queue()
+            def progress(name, state):
+                queue.put_nowait({"type": "agent", "name": name, "state": state})
+            async def execute():
+                return await asyncio.wait_for(run_bifd(case, progress=progress), timeout=150)
+            task = asyncio.create_task(execute())
+            try:
+                while not task.done() or not queue.empty():
+                    try:
+                        event = await asyncio.wait_for(queue.get(), timeout=1)
+                        yield json.dumps(event) + "\n"
+                    except asyncio.TimeoutError:
+                        if not task.done():
+                            yield '{"type":"heartbeat"}\n'
+                result = await task
+                _bifd_stats["completed"] += 1
+                yield json.dumps({"type": "result", "result": result.model_dump()}) + "\n"
+            except asyncio.CancelledError:
+                _bifd_stats["failed"] += 1
+                raise
+            except Exception:
+                _bifd_stats["failed"] += 1
+                yield '{"type":"error","message":"Review could not complete. No assessment approved."}\n'
+            finally:
+                if not task.done():
+                    task.cancel()
+                try:
+                    await asyncio.gather(task, return_exceptions=True)
+                finally:
+                    _bifd_active -= 1
+        return StreamingResponse(events(), media_type="application/x-ndjson", headers={"Cache-Control":"no-store", "X-Accel-Buffering":"no"})
     try:
         result = await asyncio.wait_for(run_bifd(case), timeout=150)
         _bifd_stats["completed"] += 1
