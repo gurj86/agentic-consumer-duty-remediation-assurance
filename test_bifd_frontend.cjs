@@ -108,7 +108,8 @@ async function main() {
   const original = [run("demoFinding")(review, review.original)];
   responseBody = {
     recommendation: review.recommendation,
-    findings: review.findings.map(row => run("demoFinding")(review, row)),
+    findings: [...run("demoCases[0].findings").map(row => run("demoFinding")(run("demoCases[0]"), row)),
+      ...review.findings.filter(row => row[0] === "Q10").map(row => run("demoFinding")(review, row))],
     summary: review.summary, references: {}, agents_consulted: [],
     original_challenged_findings: original,
     governance: {concerns: [review.challenge], challenged_questions: ["Q10"]}
@@ -122,6 +123,10 @@ async function main() {
   assert.equal(get("results").hidden, false);
   assert.doesNotMatch(get("summary").textContent, /Authored simulation/);
   assert.match(get("findings").textContent, /Governance decision trail/);
+  const options = get("coaching-selection").children;
+  assert.deepEqual(options.filter(option => option.textContent.includes("(Fail)"))
+    .map(option => option.children[0].value), ["Q05", "Q15"]);
+  assert.ok(options.some(option => option.textContent.includes("(Further review)")));
   assert.equal(get("demo-total").textContent, "2 of 12 synthetic cases shown");
   get("clear").onclick();
   assert.equal(get("results").hidden, true);
