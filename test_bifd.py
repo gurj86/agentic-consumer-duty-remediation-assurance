@@ -72,8 +72,12 @@ class Workflow(unittest.IsolatedAsyncioTestCase):
         outputs += [Summary(rationale="Draft",actual_harm="Unsupported claim",potential_harm="Unknown",feedback="Draft"),
                     Governance(concerns=["Unsupported harm"],challenged_questions=["Q05"],summary_supported=False)]
         with patch("bifd_workflow.Runner.run",new=AsyncMock(side_effect=[SimpleNamespace(final_output=x) for x in outputs])) as runner:
-            result=await run_bifd(case())
+            events=[]
+            result=await run_bifd(case(), progress=lambda name,state: events.append((name,state)))
         self.assertEqual(runner.await_count,8)
+        for name in AGENT_SOURCES:
+            self.assertLess(events.index((name,"running")),events.index((name,"complete")))
+        self.assertEqual(events[-4:],[("Lead QA","running"),("Lead QA","complete"),("Independent governance","running"),("Independent governance","complete")])
         self.assertEqual(result.agent_sources,AGENT_SOURCES)
         for call in runner.await_args_list:
             agent=call.args[0]
@@ -95,6 +99,9 @@ class Workflow(unittest.IsolatedAsyncioTestCase):
         self.assertNotIn("Unsupported claim",result.summary.actual_harm)
     async def test_model_failure_stops_review(self):
         with patch("bifd_workflow.Runner.run",new=AsyncMock(side_effect=RuntimeError("simulated outage"))):
-            with self.assertRaises(RuntimeError):await run_bifd(case())
+            events=[]
+            with self.assertRaises(RuntimeError):await run_bifd(case(),progress=lambda name,state:events.append((name,state)))
+            self.assertTrue(any(state=="failed" for _,state in events))
+            self.assertFalse(any(state=="complete" for _,state in events))
 
 if __name__=="__main__":unittest.main()
