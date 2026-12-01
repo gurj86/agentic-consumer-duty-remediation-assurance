@@ -113,12 +113,31 @@ class CoachingTests(unittest.IsolatedAsyncioTestCase):
         from bifd_workflow import run_coaching,CoachingResult,CoachingAdvice
         c=self.input()
         original=c.model_dump()
-        out=CoachingResult(recommendations=[CoachingAdvice(question_id="Q05",potential_root_cause="Unclear",priority="High",feedback="Review budget",learning_activity="Practice fictional scenarios",success_measure="Evidence recorded",followup="Review next sample")])
+        out=CoachingResult(recommendations=[CoachingAdvice(question_ids=["Q05"],potential_root_cause="Unclear",priority="High",feedback="Review budget",learning_activity="Practice fictional scenarios",success_measure="Evidence recorded",followup="Review next sample")])
         with patch("bifd_workflow.Runner.run",new=AsyncMock(return_value=SimpleNamespace(final_output=out))) as runner:
             result=await run_coaching(c)
         self.assertEqual(runner.await_count,1)
-        self.assertEqual(result.recommendations[0].question_id,"Q05")
+        self.assertEqual(result.recommendations[0].question_ids,["Q05"])
         self.assertEqual(c.model_dump(),original)
+    async def test_coaching_groups_more_than_three_failures(self):
+        from bifd_workflow import CoachingInput, CoachingAdvice, CoachingResult, run_coaching
+        case = CoachingInput.model_validate({
+            **self.input().model_dump(),
+            "findings": [finding(q, "Fail") for q in ("Q04", "Q05", "Q06", "Q07", "Q15")],
+        })
+        groups = [["Q15"], ["Q04", "Q05"], ["Q06", "Q07"]]
+        result = CoachingResult(recommendations=[
+            CoachingAdvice(question_ids=group, potential_root_cause="Unclear", priority="High",
+                           feedback="Review evidence", learning_activity="Practise using the fictional case",
+                           success_measure="Record the rationale", followup="Review the next fictional case")
+            for group in groups
+        ])
+        with patch("bifd_workflow.Runner.run", new=AsyncMock(return_value=SimpleNamespace(final_output=result))) as runner:
+            self.assertEqual(await run_coaching(case), result)
+        runner.assert_awaited_once()
+        self.assertEqual(set().union(*(item.question_ids for item in result.recommendations)),
+                         {"Q04", "Q05", "Q06", "Q07", "Q15"})
+
     def test_reject_unresolved(self):
         from bifd_workflow import validate_coaching
         c=self.input();c.findings[0].status="Further review"
@@ -129,7 +148,7 @@ class CoachingTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):validate_coaching(c)
     async def test_reject_unassigned_output(self):
         from bifd_workflow import run_coaching,CoachingResult,CoachingAdvice
-        out=CoachingResult(recommendations=[CoachingAdvice(question_id="Q99",potential_root_cause="Unclear",priority="Low",feedback="Review",learning_activity="Practice",success_measure="Check",followup="Review")])
+        out=CoachingResult(recommendations=[CoachingAdvice(question_ids=["Q99"],potential_root_cause="Unclear",priority="Low",feedback="Review",learning_activity="Practice",success_measure="Check",followup="Review")])
         with patch("bifd_workflow.Runner.run",new=AsyncMock(return_value=SimpleNamespace(final_output=out))):
             with self.assertRaises(ValueError):await run_coaching(self.input())
 
