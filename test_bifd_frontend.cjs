@@ -57,7 +57,9 @@ const context = vm.createContext({
     requestCount++;
     assert.equal(url, "/api/bifd/run");
     assert.equal(options.method, "POST");
-    assert.equal(JSON.parse(options.body).synthetic_confirmed, true);
+    const input = JSON.parse(options.body);
+    assert.equal(input.synthetic_confirmed, true);
+    assert.match(input.case.observations, /QA listened to the complete arrangement call/);
     return {ok: true, json: async () => responseBody};
   }
 });
@@ -162,7 +164,7 @@ async function main() {
   assert.equal(get("finding-review-progress").textContent, responseBody.findings.length + " of " + responseBody.findings.length + " questions confirmed.");
   const options = get("coaching-selection").children;
   assert.deepEqual(options.filter(option => option.textContent.includes("(Fail)"))
-    .map(option => option.children[0].value), ["Q05", "Q15", "Q10", "Q04", "Q07"]);
+    .map(option => option.children[0].value), ["Q05", "Q06", "Q15", "Q17", "Q10", "Q04", "Q07"]);
   const unresolved = options.find(option => option.textContent.includes("(Further review)"));
   assert.ok(unresolved);
   get("coach-select-fails").onclick();
@@ -172,7 +174,7 @@ async function main() {
   get("coach-approved").checked = true;
   get("coach-synthetic").checked = true;
   await get("coach-ai").onclick();
-  assert.deepEqual(coachingRequest.findings.map(finding => finding.question_id), ["Q05", "Q15", "Q10", "Q04", "Q07"]);
+  assert.deepEqual(coachingRequest.findings.map(finding => finding.question_id), ["Q05", "Q06", "Q15", "Q17", "Q10", "Q04", "Q07"]);
   assert.match(get("coach-ai-results").textContent, /Q04, Q05/);
   assert.match(coachingRequest.findings.find(f => f.question_id === "Q10").rationale, /fictional dispatch record/);
   assert.equal(get("coach-ai-approval").style.display, "block");
@@ -181,7 +183,7 @@ async function main() {
   get("coach-export").onclick();
   const preview = get("coach-pack-content").textContent;
   assert.match(preview, /A note for youThanks for taking time/);
-  assert.match(preview, /What we still need to check.*Q06/);
+  assert.match(preview, /What we still need to check.*Q19/);
   assert.match(preview, /Case feedback.*QA outcome: Fail/);
   assert.match(preview, /Practice & follow-up.*Five-minute exercise.*Practise the budget/);
   assert.match(preview, /What could the customer afford after essential costs/);
@@ -205,7 +207,7 @@ async function main() {
   for (const option of options) option.children[0].checked = option === unresolved;
   get("coach-export").onclick();
   const evidenceOnly = get("coach-pack-content").children[0].textContent;
-  assert.match(evidenceOnly, /What we still need to check.*Q06.*What would you check in the case notes or call/);
+  assert.match(evidenceOnly, /What we still need to check.*Q19.*What would you check in the case notes or call/);
   get("coach-pack-back").onclick();
   get("clear").onclick();
   assert.equal(get("results").hidden, true);
