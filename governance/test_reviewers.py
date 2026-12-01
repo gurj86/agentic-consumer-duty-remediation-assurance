@@ -41,6 +41,10 @@ class ReviewerTests(unittest.IsolatedAsyncioTestCase):
         r = Review(status="PASS", rationale="Mock", references=[Reference(source_id="CANDIDATE", quote="09:00")])
         self.assertEqual(validate_review("hallucination_detection", r, citation_sources(fixture())).status, Status.UNKNOWN)
 
+    def test_authority_requires_specific_sources(self):
+        r = Review(status="FAIL", rationale="Incorrect answer", references=[Reference(source_id="E1", quote="Opening time 09:00")])
+        self.assertEqual(validate_review("agent_authority", r, citation_sources(fixture())).status, Status.UNKNOWN)
+
     def test_missing_positive_evidence(self):
         r = Review(status="PASS", rationale="Mock", references=[])
         self.assertEqual(validate_review("hallucination_detection", r, {}).status, Status.UNKNOWN)
