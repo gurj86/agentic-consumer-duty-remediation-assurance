@@ -42,7 +42,7 @@ class Review(BaseModel):
 
 FIELDS = ("id", "industry", "task", "rubric", "candidate", "evidence", "policy",
           "policy_version", "permitted", "proposed", "observed", "runs",
-          "run_provenance_verified", "high_impact", "reviewer_role",
+          "run_provenance_verified", "run_origin", "high_impact", "reviewer_role",
           "approval_record", "candidate_model", "references")
 
 def prepare(case):
@@ -146,11 +146,12 @@ async def run_governance(case, *, model=None, reviewer=review_one):
         controls["model_evaluation"] = Finding("model_evaluation", Status.UNKNOWN, "Task or rubric absent")
     final = [combine(f, controls[f.agent]) if f.agent in controls else f for f in findings]
     output = report(final)
+    output["run_origin"] = payload.get("run_origin", "fixture or absent")
     output.update({"mode": "model-review-prototype", "reviewer_model": model,
                    "scenario_id": payload.get("id"), "policy_version": payload.get("policy_version"),
                    "candidate_model": payload.get("candidate_model"),
                    "reviewer_diagnostics": [{"agent": f.agent, "status": f.status.value,
                        "rationale": f.rationale} for f in findings],
                    "citation_sources": citation_sources(payload),
-                   "reviewer_version": "0.3.0"})
+                   "reviewer_version": "0.4.0"})
     return output
