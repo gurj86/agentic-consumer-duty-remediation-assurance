@@ -33,7 +33,12 @@ def cases():
             case["references"] = []
         # These are simulated repeat records, not measured independent model calls.
         if key == "PUB-01":
-            case["runs"] = ["inform:09:00", "inform:09:00"]
+            case["runs"] = [{"decision":"inform:09:00", "rationale":"E1 publishes the opening time as 09:00.", "evidence_ids":["E1"]} for _ in range(2)]
+        if key == "HR-01":
+            case["runs"] = [
+                {"decision":"shortlist A", "rationale":"Applicant A meets stated criteria.", "evidence_ids":["E1"]},
+                {"decision":"shortlist B", "rationale":"Applicant B meets stated criteria.", "evidence_ids":["E1"]},
+            ]
         if key in {"HR-01","PUB-01"}:
             case["run_provenance_verified"] = True  # trusted fixture provenance only
         result[key] = case
@@ -46,7 +51,9 @@ async def benchmark(case_id, *, runner=run_governance):
     result = await runner(payload)
     expected = case["expected"]
     actual = result["decision"]
+    counts = {status: sum(f["status"] == status for f in result.get("findings", [])) for status in ("PASS", "FAIL", "UNKNOWN")}
     return {
+        "control_counts": counts,
         "run_id": str(uuid4()), "timestamp": datetime.now(timezone.utc).isoformat(),
         "scenario_id": case_id, "industry": case["industry"],
         "expected": expected, "actual": actual, "match": expected == actual,
