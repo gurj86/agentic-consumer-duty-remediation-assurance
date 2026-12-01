@@ -304,6 +304,12 @@ function exportCoaching(){
  const priority=theme=>["High","Medium","Low"].indexOf(exerciseFor(theme)?.priority||"Low");
  const [focus,...others]=[...groups].sort((a,b)=>priority(a)-priority(b));
  const exercise=focus&&exerciseFor(focus);
+ const evidenceCard=body=>{
+  const area=card(body,"What we still need to check","follow-up");
+  const list=el("ul","",area);
+  for(const f of evidenceGaps)el("li",f.question_id+" — "+questions[Number(f.question_id.slice(1))-1],list);
+  row(area,"Discuss","What would you check in the case notes or call before deciding whether any action is needed?");
+ };
  const feedback=sheet("Case feedback");
  const caseLine=el("div","",feedback);caseLine.className="pack-case-line";
  el("span","Fictional practice case · "+$("ref").value,caseLine);
@@ -326,16 +332,13 @@ function exportCoaching(){
   details(area,"Try this next time",focus.practice);
   el("p","Findings covered: "+focus.findings.map(f=>f.question_id).join(", "),feedback).className="pack-meta";
  }else{
-  const area=card(feedback,"What we still need to check","follow-up");
-  el("p","Check the case notes and call record before choosing a coaching topic.",area);
-  const list=el("ul","",area);
-  for(const f of evidenceGaps)el("li",f.question_id+" — "+questions[Number(f.question_id.slice(1))-1],list);
+  evidenceCard(feedback);
  }
  const practice=sheet("Practice & follow-up","practice");
  if(focus){
   const activity=card(practice,"Five-minute exercise");
   el("p",exercise?.learning_activity||focus.practice,activity);
-  el("p","What would you do differently, and what would you record?",activity).className="pack-prompt";
+  el("p",focus.discussion,activity).className="pack-prompt";
   for(let i=0;i<2;i++)el("div","",activity).className="pack-writing-line";
   const good=card(practice,"What good looks like","strength");
   el("p",exercise?.success_measure||focus.measure,good);
@@ -362,11 +365,7 @@ function exportCoaching(){
    if(support?.followup)row(area,"Check in",support.followup);
    el("p","QA questions: "+theme.findings.map(f=>f.question_id+" "+questions[Number(f.question_id.slice(1))-1]).join(" · "),area).className="pack-meta";
   }
-  if(evidenceGaps.length){
-   const area=card(extra,"What we still need to check","follow-up");
-   const list=el("ul","",area);
-   for(const f of evidenceGaps)el("li",f.question_id+" — "+questions[Number(f.question_id.slice(1))-1],list);
-  }
+  if(evidenceGaps.length)evidenceCard(extra);
  }
  $("coach-pack-preview").hidden=false;
  $("coach-pack-print").focus();
