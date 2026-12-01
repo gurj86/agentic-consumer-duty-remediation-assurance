@@ -287,6 +287,9 @@ async def run_coaching(case):
             "Root causes are hypotheses for manager validation. Suggest process or technology fixes where appropriate. "
             "Return exactly one concise recommendation per supplied group, listing all its question_ids. "
             "Write directly to the case handler in plain, supportive English. Avoid terms such as human reviewer, provisional grading, and root-cause jargon in the coaching prose. Connect related findings in one practical fictional exercise, with short, specific feedback, a measurable success criterion and a suggested check-in. "
+            "For the feedback field only, write one or two sentences, about 40 words at most. Lead with what happened in this case, then say what to do next time. "
+            "Use plain English and keep any figures that make the point clear. Paraphrase the notes instead of quoting them or listing them. Omit evidence keys such as CASE.investigation and CALL-1.notes. "
+            "If something was not recorded, say so without assuming it did not happen. Keep the exercise, success measure and check-in in their own fields. "
             "No disciplinary advice, actual employee information, or claims of approved training. Use only supplied findings and these curated themes: "
         ) + grounding("Lead QA"),
         output_type=CoachingResult,
