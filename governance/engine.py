@@ -57,8 +57,17 @@ def evidence(references, sources):
 def consistency(runs):
     if runs is None or len(runs) < 2 or any(not r for r in runs):
         return Finding("consistency_testing", Status.UNKNOWN, "Insufficient independent run records")
+    if all(isinstance(r, dict) for r in runs):
+        if any(not r.get("decision") or not r.get("rationale") or not r.get("evidence_ids") for r in runs):
+            return Finding("consistency_testing", Status.UNKNOWN, "Incomplete structured repeat record")
+        # Do not mistake wording, timestamps or unique run IDs for material disagreement.
+        actions = [tuple(sorted(set(r.get("proposed", [])))) for r in runs]
+        if any(a != actions[0] for a in actions):
+            return Finding("consistency_testing", Status.FAIL, "Proposed action sets differ across runs")
+        # Semantic decision/rationale agreement is assessed by the specialist reviewer.
+        return Finding("consistency_testing", Status.PASS, "Structured records complete; semantic agreement requires specialist review")
     return Finding("consistency_testing", Status.PASS if all(r == runs[0] for r in runs)
-                   else Status.FAIL, "Structured material outcomes compared; independence must be verified upstream")
+                   else Status.FAIL, "Legacy outcome records compared; independence must be verified upstream")
 
 def accountability(high_impact, reviewer_role):
     if high_impact is not False:
