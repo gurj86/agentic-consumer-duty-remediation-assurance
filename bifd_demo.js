@@ -140,6 +140,7 @@ function demoFinding(demo, [question_id, status, source, rationale, reference, a
 }
 
 function loadDemo(demo) {
+  setMode("live",false);
   clearCase();
   $("ref").value = demo.id;
   $("agreement").value = demo.agreement;
@@ -228,6 +229,16 @@ function updateDashboard(focusTarget) {
     item.append(demoButton(demo.title + " · " + demo.recommendation, () => loadDemo(demo)));
     $("demo-matches").append(item);
   }
+  const rows=visible.flatMap(demo=>demo.findings);
+  const fails=rows.filter(f=>f[1]==="Fail");
+  const gaps=rows.filter(f=>f[1]==="Further review");
+  const training=$("training-kpis"),chart=$("training-chart");training.replaceChildren();chart.replaceChildren();
+  for(const [label,value] of [["Potential coaching findings",fails.length],["Unresolved evidence gaps",gaps.length],["Cases with governance intervention",visible.filter(d=>d.original).length]]){
+    const item=document.createElement("div");item.className="count";line(item,label,value);training.append(item);
+  }
+  const counts=coachingThemes.map(t=>({title:t.title,count:fails.filter(f=>t.ids.includes(Number(f[0].slice(1)))).length})).filter(t=>t.count).sort((a,b)=>b.count-a.count);
+  for(const t of counts){const p=document.createElement("div");p.className="chart-row";line(p,t.title,t.count);const track=document.createElement("span");track.className="chart-track";const bar=document.createElement("span");bar.style.width=(100*t.count/Math.max(1,fails.length))+"%";track.append(bar);p.append(track);chart.append(p);}
+  $("training-insight").textContent=counts.length?"Leading potential learning theme: "+counts[0].title+". Validate whether the cause is people, process, policy, technology or missing evidence before assigning training.":"No failed selected findings in this filtered population.";
   $("demo-empty").hidden = Boolean(visible.length);
   if (focusTarget) $(focusTarget).focus();
 }
