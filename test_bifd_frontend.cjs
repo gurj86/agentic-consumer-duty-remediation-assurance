@@ -165,7 +165,10 @@ async function main() {
   const preview = get("coach-pack-content").textContent;
   assert.match(preview, /A note for youThanks for taking time/);
   assert.match(preview, /What we still need to check.*Q06/);
-  assert.match(preview, /What to practise.*Practise the budget/);
+  assert.match(preview, /Case feedback.*QA outcome: Fail/);
+  assert.match(preview, /Practice & follow-up.*Five-minute exercise.*Practise the budget/);
+  assert.match(preview, /Agree the next stepActionOwnerCheck-in date/);
+  assert.equal(get("coach-pack-content").children.length, 3);
   assert.doesNotMatch(preview, /assessment rationale|Potential root cause/);
   assert.equal(get("coach-pack-preview").hidden, false);
   assert.equal(printCalls, 0);
