@@ -207,7 +207,8 @@ function exportCoaching(){
  const selected=new Set([...$("coaching-selection").querySelectorAll("input:checked")].map(x=>x.value));
  const items=lastResult.findings.filter(f=>selected.has(f.question_id)&&(f.status==="Fail"||f.status==="Further review"));
  if(!items.length){alert("Select at least one reviewed coaching opportunity.");return}
- const groups=coachingThemes.map(t=>({...t,findings:items.filter(f=>t.ids.includes(Number(f.question_id.slice(1))))})).filter(t=>t.findings.length);
+ const groups=coachingThemes.map(t=>({...t,findings:items.filter(f=>f.status==="Fail"&&t.ids.includes(Number(f.question_id.slice(1))))})).filter(t=>t.findings.length);
+ const evidenceGaps=items.filter(f=>f.status==="Further review");
  const advice=coachingAdvice&&$("coach-ai-approved").checked&&coachingAdvice.fingerprint===coachingFingerprint()?coachingAdvice.recommendations:[];
  const w=window.open("","_blank");if(!w){alert("Allow popups to open the local coaching pack.");return}
  const d=w.document;d.title="GURJ AI | Coaching and Development Pack";
@@ -217,8 +218,17 @@ function exportCoaching(){
  const head=el("header","");el("p","GURJ AI | QUALITY & DEVELOPMENT",head);el("h1","Coaching & Development Pack",head);el("p","Fictional demonstration only · Human-reviewed selection · Not an employee performance record",head);
  row(root,"Case",$("ref").value);row(root,"Assessment source",$("assessment-heading").textContent);row(root,"Recorded human QA outcome",data.human_decision);row(root,"Selected development areas",groups.length);
  el("h2","Strengths to reinforce");const strengths=lastResult.findings.filter(f=>f.status==="Pass").slice(0,3);el("p",strengths.length?strengths.map(f=>f.question_id+" "+questions[Number(f.question_id.slice(1))-1]).join("; ")+" — provisional strengths for reviewer confirmation.":"No selected pass findings shown; do not infer absence of strengths.");
- el("h2","Targeted learning areas");
+ if(groups.length)el("h2","Targeted learning areas");
  for(const t of groups){const a=el("article","");el("h3",t.title,a);row(a,"Reviewed questions",t.findings.map(f=>f.question_id+" "+questions[Number(f.question_id.slice(1))-1]+" ("+f.status+")").join("; "));for(const f of t.findings){row(a,f.question_id+" assessment rationale",f.rationale);row(a,"Reviewer action",f.reviewer_action);row(a,"Learning reference",f.reference||"Not supplied");}row(a,"Suggested practice",t.practice);row(a,"Success measure",t.measure)}
+ if(evidenceGaps.length){
+  el("h2","Evidence follow-ups");
+  for(const f of evidenceGaps){
+   const item=el("article","");
+   el("h3",f.question_id+" — "+questions[Number(f.question_id.slice(1))-1],item);
+   row(item,"Evidence gap",f.rationale);
+   row(item,"Reviewer action",f.reviewer_action);
+  }
+ }
  if(advice.length){el("h2","Reviewed AI coaching suggestions");for(const x of advice){const a=el("article","");el("h3",coachingTitle(x),a);row(a,"Findings covered",x.question_ids.join(", "));row(a,"Suggested priority",x.priority);row(a,"Potential root cause (unverified)",x.potential_root_cause);row(a,"Feedback",x.feedback);row(a,"Practice",x.learning_activity);row(a,"Success measure",x.success_measure);row(a,"Follow-up",x.followup)}}
  el("h2","Agreed action and follow-up");el("p","Manager to confirm root cause (people, process, policy, technology or evidence gap), training priority and appropriate learning resources. Unresolved findings are not confirmed failures.");el("p","Agreed actions / owner: ________________________________________");el("p","Coaching date: __________________ Follow-up review: __________________");el("p","Suggested retest: review a manager-agreed sample of subsequent fictional cases against the selected questions.");el("p","Local draft for discussion only. No automatic performance decision, no external sharing, no stored employee data.");
 }
