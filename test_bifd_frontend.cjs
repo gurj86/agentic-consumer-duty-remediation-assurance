@@ -49,7 +49,7 @@ const context = vm.createContext({
     if (url === "/api/bifd/coaching") {
       coachingRequest = JSON.parse(options.body);
       return {ok: true, json: async () => ({recommendations: [{
-        question_ids: ["Q04", "Q05"], priority: "High", feedback: "Review affordability (CASE.investigation) before agreeing a payment.",
+        question_ids: ["Q04", "Q05"], priority: "High", feedback: "Review affordability (CASE.investigation; CALL-1.notes) before agreeing a payment.",
         learning_activity: "Practise the budget", potential_root_cause: "Unclear",
         success_measure: "Record the budget", followup: "Review the next case"
       }]})};
@@ -169,6 +169,10 @@ async function main() {
   assert.match(preview, /Practice & follow-up.*Five-minute exercise.*Practise the budget/);
   assert.match(preview, /Agree the next stepActionOwnerCheck-in date/);
   assert.equal(get("coach-pack-content").children.length, 3);
+  const continuation = get("coach-pack-content").children[2].textContent;
+  assert.match(continuation, /Case context: Customer verbally agreed/);
+  assert.match(continuation, /Discuss: What else would you ask/);
+  assert.match(continuation, /QA questions: Q15 Evidence-based decision/);
   assert.doesNotMatch(preview, /assessment rationale|Potential root cause|CASE\.investigation/);
   assert.match(preview, /Review affordability before agreeing a payment/);
   assert.equal(get("coach-pack-preview").hidden, false);
