@@ -54,8 +54,8 @@ run(html.match(/<script>([\s\S]*?)<\/script>/)[1]);
 run(fs.readFileSync("bifd_demo.js", "utf8"));
 
 async function main() {
-  assert.equal(get("demo-total").textContent, "3 of 3 synthetic cases shown");
-  assert.deepEqual(get("demo-kpis").children.map(card => card.children[0].textContent), ["1", "1", "1"]);
+  assert.equal(get("demo-total").textContent, "12 of 12 synthetic cases shown");
+  assert.deepEqual(get("demo-kpis").children.map(card => card.children[0].textContent), ["4", "5", "3"]);
 
   for (const [index, outcome] of ["Fail", "Pass", "Further review"].entries()) {
     get("demo-loaders").children[index].onclick();
@@ -73,20 +73,22 @@ async function main() {
       }
     }
   }
+  for (let i=3;i<12;i++){ get("demo-loaders").children[i].onclick(); const result=run("lastResult"); for(const f of result.findings) for(const e of f.evidence) assert.ok(e.excerpt); }
+  get("demo-loaders").children[2].onclick();
   assert.match(get("findings").textContent, /Governance decision trail/);
   assert.match(get("originals").textContent, /Q10 \/ Pass/);
   assert.equal(requestCount, 0);
 
   const passCard = get("demo-kpis").children[0];
   passCard.onclick();
-  assert.equal(get("demo-total").textContent, "1 of 3 synthetic cases shown");
+  assert.equal(get("demo-total").textContent, "4 of 12 synthetic cases shown");
   get("demo-theme").value = "Affordability";
   get("demo-theme").onchange();
   assert.equal(get("demo-empty").hidden, false);
   get("demo-reset").onclick();
   assert.equal(get("demo-empty").hidden, true);
   get("theme-chart").children[2].onclick();
-  assert.equal(get("demo-total").textContent, "1 of 3 synthetic cases shown");
+  assert.equal(get("demo-total").textContent, "2 of 12 synthetic cases shown");
   get("demo-matches").children[0].children[0].onclick();
   assert.equal(run("lastResult.recommendation"), "Further review");
   assert.equal(requestCount, 0);
@@ -100,7 +102,7 @@ async function main() {
   assert.match(get("assessment-heading").textContent, /Provisional AI/);
   assert.doesNotMatch(get("summary").textContent, /Authored simulation/);
   assert.match(get("findings").textContent, /Governance decision trail/);
-  assert.equal(get("demo-total").textContent, "1 of 3 synthetic cases shown");
+  assert.equal(get("demo-total").textContent, "2 of 12 synthetic cases shown");
   get("clear").onclick();
   assert.equal(get("results").hidden, true);
   console.log("BiFD demo loading, evidence, filtering, governance and mocked live review passed.");
