@@ -160,9 +160,13 @@ async function main() {
   assert.match(get("coach-ai-results").textContent, /Q04, Q05/);
   assert.equal(get("coach-ai-approval").style.display, "block");
   get("coach-ai-approved").checked = true;
+  get("coach-pack-note").value = "Thanks for taking time to work through this case.";
   get("coach-export").onclick();
-  assert.match(get("coach-pack-content").textContent, /Evidence follow-upsQ06/);
-  assert.match(get("coach-pack-content").textContent, /Reviewed AI coaching suggestions/);
+  const preview = get("coach-pack-content").textContent;
+  assert.match(preview, /A note for youThanks for taking time/);
+  assert.match(preview, /What we still need to check.*Q06/);
+  assert.match(preview, /What to practise.*Practise the budget/);
+  assert.doesNotMatch(preview, /assessment rationale|Potential root cause/);
   assert.equal(get("coach-pack-preview").hidden, false);
   assert.equal(printCalls, 0);
   get("coach-pack-print").onclick();

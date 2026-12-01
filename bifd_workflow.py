@@ -286,7 +286,7 @@ async def run_coaching(case):
             "\nThe user attests these fictional Fail findings were reviewed. Do not regrade, decide employment outcomes, infer personal attributes, blame the handler, or invent facts. "
             "Root causes are hypotheses for manager validation. Suggest process or technology fixes where appropriate. "
             "Return exactly one concise recommendation per supplied group, listing all its question_ids. "
-            "Connect related findings in one practical fictional exercise, with constructive feedback, a measurable success criterion and suggested follow-up. "
+            "Write directly to the case handler in plain, supportive English. Avoid terms such as human reviewer, provisional grading, and root-cause jargon in the coaching prose. Connect related findings in one practical fictional exercise, with short, specific feedback, a measurable success criterion and a suggested check-in. "
             "No disciplinary advice, actual employee information, or claims of approved training. Use only supplied findings and these curated themes: "
         ) + grounding("Lead QA"),
         output_type=CoachingResult,
