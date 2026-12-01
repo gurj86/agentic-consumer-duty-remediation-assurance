@@ -9,6 +9,8 @@ from fastapi.responses import HTMLResponse, FileResponse, Response
 from governance.runner import cases, benchmark
 from governance.workspace import CustomCase, assess_custom, sample_consistency
 from governance.reporting import pdf_report
+from governance.control_centre import fictional, actual_summary, ReviewNote, record_note
+from governance.executive import executive_pdf
 
 app = FastAPI(title="GURJ AI Governance", docs_url=None, redoc_url=None, openapi_url=None)
 BASE = Path(__file__).resolve().parent
@@ -16,6 +18,8 @@ gate = asyncio.Lock()
 calls_reserved = 0
 MAX_CALLS = 80
 reports = OrderedDict()
+review_notes = {}
+issue_notes = {}
 
 def authorise(request):
     token = os.getenv("GOVERNANCE_ACCESS_TOKEN", "")
@@ -40,7 +44,8 @@ async def execute(request, operation, calls):
             result = await operation()
             reports[result["run_id"]] = result
             while len(reports)>10:
-                reports.popitem(last=False)
+                old_id, _ = reports.popitem(last=False)
+                review_notes.pop(old_id, None)
             return result
         except Exception:
             raise HTTPException(502, "Assessment failed; no assurance decision issued.")
@@ -51,7 +56,7 @@ async def dashboard():
 
 @app.get("/health")
 async def health():
-    return {"status":"ok","module":"governance","version":"0.4.0","live_enabled":bool(os.getenv("GOVERNANCE_ACCESS_TOKEN") and os.getenv("OPENAI_API_KEY"))}
+    return {"status":"ok","module":"governance","version":"0.5.0","live_enabled":bool(os.getenv("GOVERNANCE_ACCESS_TOKEN") and os.getenv("OPENAI_API_KEY"))}
 
 @app.get("/api/scenarios")
 async def scenarios():
@@ -82,3 +87,41 @@ async def report(run_id: str, request: Request):
     return Response(pdf_report(result), media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="governance-assurance.pdf"',
                              "Cache-Control":"no-store"})
+
+@app.get("/control-centre", response_class=HTMLResponse)
+async def control_centre():
+    return FileResponse(BASE / "control_centre.html", media_type="text/html", headers={"Cache-Control":"no-store"})
+
+@app.get("/api/control/demo")
+async def control_demo():
+    return fictional()
+
+@app.get("/api/control/actual")
+async def control_actual(request: Request):
+    authorise(request)
+    return {**actual_summary(list(reports.values())), "review_notes":review_notes, "issue_notes":issue_notes}
+
+@app.post("/api/control/review/{run_id}")
+async def control_review(run_id: str, note: ReviewNote, request: Request):
+    authorise(request)
+    if run_id not in reports or reports[run_id]["actual"] == "PASS":
+        raise HTTPException(404,"Flagged assessment unavailable")
+    review_notes[run_id] = record_note(note)
+    return review_notes[run_id]
+
+@app.post("/api/control/issue/{issue_id}")
+async def control_issue(issue_id: str, note: ReviewNote, request: Request):
+    authorise(request)
+    if issue_id not in {i["id"] for i in fictional()["issues"]}:
+        raise HTTPException(404,"Unknown demonstration issue")
+    issue_notes[issue_id] = record_note(note)
+    return issue_notes[issue_id]
+
+@app.get("/api/control/executive.pdf")
+async def control_pdf(request: Request, source: str = "actual"):
+    authorise(request)
+    if source not in ("actual","demo"):
+        raise HTTPException(400,"Unknown report source")
+    data = fictional() if source == "demo" else actual_summary(list(reports.values()))
+    return Response(executive_pdf(data), media_type="application/pdf",
+                    headers={"Content-Disposition":'attachment; filename="governance-executive.pdf"',"Cache-Control":"no-store"})
