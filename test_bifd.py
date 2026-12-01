@@ -104,4 +104,33 @@ class Workflow(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(any(state=="failed" for _,state in events))
             self.assertFalse(any(state=="complete" for _,state in events))
 
+class CoachingTests(unittest.IsolatedAsyncioTestCase):
+    def input(self):
+        from bifd_workflow import CoachingInput
+        return CoachingInput(synthetic_confirmed=True,human_review_confirmed=True,
+            findings=[finding("Q05","Fail")],human_decision="Fail",human_rationale="Reviewed fictional evidence.")
+    async def test_coaching_does_not_change_qa(self):
+        from bifd_workflow import run_coaching,CoachingResult,CoachingAdvice
+        c=self.input()
+        original=c.model_dump()
+        out=CoachingResult(recommendations=[CoachingAdvice(question_id="Q05",potential_root_cause="Unclear",priority="High",feedback="Review budget",learning_activity="Practice fictional scenarios",success_measure="Evidence recorded",followup="Review next sample")])
+        with patch("bifd_workflow.Runner.run",new=AsyncMock(return_value=SimpleNamespace(final_output=out))) as runner:
+            result=await run_coaching(c)
+        self.assertEqual(runner.await_count,1)
+        self.assertEqual(result.recommendations[0].question_id,"Q05")
+        self.assertEqual(c.model_dump(),original)
+    def test_reject_unresolved(self):
+        from bifd_workflow import validate_coaching
+        c=self.input();c.findings[0].status="Further review"
+        with self.assertRaises(ValueError):validate_coaching(c)
+    def test_reject_identifier(self):
+        from bifd_workflow import validate_coaching
+        c=self.input();c.human_rationale="demo@example.invalid"
+        with self.assertRaises(ValueError):validate_coaching(c)
+    async def test_reject_unassigned_output(self):
+        from bifd_workflow import run_coaching,CoachingResult,CoachingAdvice
+        out=CoachingResult(recommendations=[CoachingAdvice(question_id="Q99",potential_root_cause="Unclear",priority="Low",feedback="Review",learning_activity="Practice",success_measure="Check",followup="Review")])
+        with patch("bifd_workflow.Runner.run",new=AsyncMock(return_value=SimpleNamespace(final_output=out))):
+            with self.assertRaises(ValueError):await run_coaching(self.input())
+
 if __name__=="__main__":unittest.main()

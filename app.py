@@ -30,6 +30,7 @@ from vehicle_quality_workflow import VehicleQualityInput, run_vehicle_review
 app = FastAPI(title="Agentic Financial Services Assurance Portfolio")
 _bifd_usage = deque()
 _bifd_active = 0
+_bifd_coach_usage = deque()
 _bifd_stats = {"started": 0, "completed": 0, "failed": 0}
 
 
@@ -102,6 +103,39 @@ async def bifd_run(request: Request):
         _bifd_active -= 1
     from fastapi.responses import JSONResponse
     return JSONResponse(result.model_dump(), headers={"Cache-Control": "no-store"})
+
+
+@app.post("/api/bifd/coaching")
+async def bifd_coaching(request: Request):
+    global _bifd_active
+    from bifd_workflow import CoachingInput, validate_coaching, run_coaching
+    _check_rate_limit(request)
+    _require_api_key()
+    body=bytearray()
+    async for chunk in request.stream():
+        body.extend(chunk)
+        if len(body)>60000:
+            raise HTTPException(413,"Coaching payload too large.")
+    try:
+        case=CoachingInput.model_validate_json(body)
+        validate_coaching(case)
+    except ValueError:
+        raise HTTPException(400,"Invalid fictional coaching input.") from None
+    now=time.monotonic()
+    while _bifd_coach_usage and now-_bifd_coach_usage[0]>=86400:
+        _bifd_coach_usage.popleft()
+    if len(_bifd_coach_usage)>=5 or _bifd_active>=1:
+        raise HTTPException(429,"Coaching daily or concurrent limit reached.")
+    _bifd_coach_usage.append(now)
+    _bifd_active+=1
+    try:
+        result=await asyncio.wait_for(run_coaching(case),timeout=60)
+    except Exception:
+        raise HTTPException(502,"Coaching could not complete. Existing QA remains unchanged.") from None
+    finally:
+        _bifd_active-=1
+    from fastapi.responses import JSONResponse
+    return JSONResponse(result.model_dump(),headers={"Cache-Control":"no-store"})
 
 
 @app.get("/bifd", response_class=HTMLResponse)
