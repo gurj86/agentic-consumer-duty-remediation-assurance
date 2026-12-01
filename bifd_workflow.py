@@ -233,12 +233,12 @@ class CoachingInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     synthetic_confirmed: Literal[True]
     human_review_confirmed: Literal[True]
-    findings: list[Finding] = Field(min_length=1,max_length=3)
+    findings: list[Finding] = Field(min_length=1, max_length=len(QUESTIONS))
     human_decision: Literal["Pass","Fail","Further review","Escalate"]
     human_rationale: str = Field(min_length=1,max_length=3000)
 
 class CoachingAdvice(BaseModel):
-    question_id: str
+    question_ids: list[str]
     potential_root_cause: Literal["People","Process","Policy","Technology","Evidence gap","Unclear"]
     priority: Literal["High","Medium","Low"]
     feedback: str
@@ -256,25 +256,51 @@ def validate_coaching(case):
     if any(f.status!="Fail" or not f.evidence or not f.rationale.strip() for f in case.findings):
         raise ValueError("AI coaching requires reviewed failed findings with evidence.")
     payload=case.model_dump_json()
-    if len(payload)>24000 or not case.human_rationale.strip():
+    if len(payload)>120000 or not case.human_rationale.strip():
         raise ValueError("Invalid coaching content length.")
     if re.search(r"[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|(?:\+?44\s?7\d{3}|07\d{3})[\s-]?\d{3}[\s-]?\d{3}|\b\d{8,}\b",payload,re.I):
         raise ValueError("Possible identifier detected.")
     return ids
 
+# Keep related failed questions together for one practical exercise per theme.
+COACHING_QUESTION_GROUPS = (
+    ("Q01", "Q02", "Q03", "Q15"),
+    ("Q04", "Q05"),
+    ("Q06", "Q07", "Q13"),
+    ("Q08", "Q09", "Q10"),
+    ("Q11", "Q12", "Q14"),
+    ("Q16", "Q17"),
+    ("Q18", "Q19", "Q20"),
+)
+
+
 async def run_coaching(case):
-    ids=validate_coaching(case)
+    ids = set(validate_coaching(case))
+    groups = [[q for q in group if q in ids] for group in COACHING_QUESTION_GROUPS]
+    groups = [group for group in groups if group]
     from agent_workflow import MODEL as PORTFOLIO_MODEL
-    agent=Agent(name="Coaching & Continuous Improvement",model=os.getenv("BIFD_MODEL") or PORTFOLIO_MODEL,
-        instructions=BOUNDARY+"\nDownstream optional coaching only. The user attests the selected failed findings are human reviewed; you cannot independently verify that. Do not regrade, decide employment outcomes, infer personal attributes, blame the handler, or invent facts. Root causes are hypotheses for manager validation, not established causes. Suggest process or technology fixes where appropriate, not automatic training. Return exactly one recommendation per selected question ID, with concise constructive feedback, practical fictional learning exercise, measurable success criterion and suggested follow-up. No disciplinary advice, no actual employee information, no claims of approved training. Use only supplied findings and the following curated themes: "+grounding("Lead QA"),
-        output_type=CoachingResult,model_settings=ModelSettings(max_tokens=1800))
-    run=await Runner.run(agent,case.model_dump_json(),max_turns=1,run_config=RunConfig(tracing_disabled=True))
-    result=run.final_output
-    returned=[r.question_id for r in result.recommendations]
-    if len(returned)!=len(ids) or set(returned)!=set(ids):
-        raise ValueError("Coaching output does not match selected questions.")
+    agent = Agent(
+        name="Coaching & Continuous Improvement",
+        model=os.getenv("BIFD_MODEL") or PORTFOLIO_MODEL,
+        instructions=BOUNDARY + (
+            "\nThe user attests these fictional Fail findings were reviewed. Do not regrade, decide employment outcomes, infer personal attributes, blame the handler, or invent facts. "
+            "Root causes are hypotheses for manager validation. Suggest process or technology fixes where appropriate. "
+            "Return exactly one concise recommendation per supplied group, listing all its question_ids. "
+            "Connect related findings in one practical fictional exercise, with constructive feedback, a measurable success criterion and suggested follow-up. "
+            "No disciplinary advice, actual employee information, or claims of approved training. Use only supplied findings and these curated themes: "
+        ) + grounding("Lead QA"),
+        output_type=CoachingResult,
+        model_settings=ModelSettings(max_tokens=4000),
+    )
+    payload = json.dumps({"question_groups": groups, "case": case.model_dump()})
+    run = await Runner.run(agent, payload, max_turns=1, run_config=RunConfig(tracing_disabled=True))
+    result = run.final_output
+    expected = sorted(tuple(sorted(group)) for group in groups)
+    returned = sorted(tuple(sorted(item.question_ids)) for item in result.recommendations)
+    if returned != expected:
+        raise ValueError("Coaching output does not match selected question groups.")
     for item in result.recommendations:
-        for value in (item.feedback,item.learning_activity,item.success_measure,item.followup):
+        for value in (item.feedback, item.learning_activity, item.success_measure, item.followup):
             if not value.strip() or len(value)>1000:
                 raise ValueError("Invalid coaching output.")
     return result

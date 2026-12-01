@@ -20,6 +20,10 @@ class Element {
   scrollIntoView() {}
   focus() {}
   showModal() { this.open = true; }
+  querySelectorAll(selector) {
+    const inputs = this.children.flatMap(child => child.children).filter(child => child.tag === "input");
+    return inputs.filter(input => selector === ".coach-fail" ? input.className === "coach-fail" : input.checked);
+  }
   reset() { document.getElementById("synthetic").checked = false; }
   set textContent(value) { this.text = String(value); this.replaceChildren(); }
   get textContent() { return (this.text || "") + this.children.map(child => child.textContent).join(""); }
@@ -27,6 +31,7 @@ class Element {
 
 const elements = new Map();
 let requestCount = 0;
+let coachingRequest;
 let responseBody;
 const document = {
   getElementById(id) {
@@ -36,10 +41,19 @@ const document = {
   createElement: tag => new Element(tag),
   createTextNode: text => ({textContent: text})
 };
+const printDocument = {head: new Element(), body: new Element(), createElement: document.createElement};
 const context = vm.createContext({
   document, URL, AbortController, Option: function (label, value) { Object.assign(this, {label, value}); },
-  window: {matchMedia: () => ({matches: false})},
+  window: {matchMedia: () => ({matches: false}), open: () => ({document: printDocument})},
   fetch: async (url, options) => {
+    if (url === "/api/bifd/coaching") {
+      coachingRequest = JSON.parse(options.body);
+      return {ok: true, json: async () => ({recommendations: [{
+        question_ids: ["Q04", "Q05"], priority: "High", feedback: "Review affordability",
+        learning_activity: "Practise the budget", potential_root_cause: "Unclear",
+        success_measure: "Record the budget", followup: "Review the next case"
+      }]})};
+    }
     requestCount++;
     assert.equal(url, "/api/bifd/run");
     assert.equal(options.method, "POST");
@@ -123,10 +137,32 @@ async function main() {
   assert.equal(get("results").hidden, false);
   assert.doesNotMatch(get("summary").textContent, /Authored simulation/);
   assert.match(get("findings").textContent, /Governance decision trail/);
+  responseBody.findings.push(
+    {...responseBody.findings[0], question_id: "Q04", status: "Fail"},
+    {...responseBody.findings[0], question_id: "Q07", status: "Fail"}
+  );
+  get("load-primary").onclick();
+  get("synthetic").checked = true;
+  await get("run").onclick();
   const options = get("coaching-selection").children;
   assert.deepEqual(options.filter(option => option.textContent.includes("(Fail)"))
-    .map(option => option.children[0].value), ["Q05", "Q15"]);
-  assert.ok(options.some(option => option.textContent.includes("(Further review)")));
+    .map(option => option.children[0].value), ["Q05", "Q15", "Q04", "Q07"]);
+  const unresolved = options.find(option => option.textContent.includes("(Further review)"));
+  assert.ok(unresolved);
+  get("coach-select-fails").onclick();
+  unresolved.children[0].checked = true;
+  get("decision").value = "Fail";
+  get("reviewer").value = "Reviewed the fictional evidence.";
+  get("coach-approved").checked = true;
+  get("coach-synthetic").checked = true;
+  await get("coach-ai").onclick();
+  assert.deepEqual(coachingRequest.findings.map(finding => finding.question_id), ["Q05", "Q15", "Q04", "Q07"]);
+  assert.match(get("coach-ai-results").textContent, /Q04, Q05/);
+  assert.equal(get("coach-ai-approval").style.display, "block");
+  get("coach-ai-approved").checked = true;
+  get("coach-export").onclick();
+  assert.match(printDocument.body.textContent, /Evidence follow-upsQ06/);
+  assert.match(printDocument.body.textContent, /Reviewed AI coaching suggestions/);
   assert.equal(get("demo-total").textContent, "2 of 12 synthetic cases shown");
   get("clear").onclick();
   assert.equal(get("results").hidden, true);

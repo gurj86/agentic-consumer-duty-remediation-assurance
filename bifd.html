@@ -47,7 +47,7 @@
 <section id="agent-team" aria-labelledby="agent-heading"><div class="agent-heading"><div><h2 id="agent-heading">Live agentic command centre</h2><p class="muted">Six specialist reviewers, followed by lead QA and an independent governance challenge. The final decision remains with you.</p></div><span id="agent-total" class="status-pill na" aria-live="polite">8 agents configured</span></div><div id="specialist-team" class="agent-grid"></div><div class="agent-arrow" aria-hidden="true">↓</div><div id="lead-team" class="agent-grid agent-pair"></div><div class="agent-arrow" aria-hidden="true">↓</div><div class="human-stage"><strong>Human QA reviewer</strong><span>Final assessment, override and accountability</span></div><p class="muted agent-note">Knowledge base v2026-11-25-v1: curated FCA and FOS summaries supplied to the model; no live browsing. FOS decisions are illustrative, not binding rules. Check applicability and original sources. Live progress reflects actual server events. Completed agents have returned output; final findings remain provisional.</p></section>
 <form id="review"><section><h2>1. Case evidence</h2><div class="grid"><div><label for="agreement">Agreement type</label><select id="agreement"><option>Unknown</option><option>PCP</option><option>Hire purchase</option><option>Other</option></select></div><div><label for="ref">Synthetic reference</label><input id="ref" readonly value="BIFD-DEMO"></div></div>
 <div id="fields"></div></section><section><h2>2. Telephone call listening</h2><p class="muted">Enter your own fictional listening observations, not audio or transcripts. Use elapsed call times as evidence references.</p><div id="calls"></div><button type="button" id="add">+ Add telephone call</button></section>
-<section><h2>3. QA assessment preparation</h2><p>Review the case handler's actions, not the customer. Missing evidence must be distinguished from a confirmed failing.</p><label><input type="checkbox" id="synthetic"> I confirm all information is invented and contains no real customer or confidential employer information.</label><button type="button" id="run">Run agentic QA review</button><p class="muted">Live review is temporarily password-free and sends fictional evidence to the model provider. A shared five-review rolling limit applies per running server process. No application case database is used.</p><div id="status" role="status"></div></section></form><section id="results" hidden><h2 id="assessment-heading" tabindex="-1">4. Provisional AI QA assessment</h2><div id="summary"></div><div id="counts" class="counts"></div><h3>Priority findings &amp; corrective actions</h3><div id="priorities"></div><h3>Individual testing questions</h3><div id="findings"></div><h3>Independent governance challenge</h3><div id="governance"></div><div id="originals"></div><h3>Regulatory references for human verification</h3><div id="references"></div><h3>5. Human QA decision</h3><label for="decision">Final reviewer decision</label><select id="decision"><option value="">Pending human review</option><option>Pass</option><option>Fail</option><option>Further review</option><option>Escalate</option></select><label for="reviewer">Reviewer rationale / override reason</label><textarea id="reviewer" maxlength="3000"></textarea><div id="coaching-controls" class="coaching-controls"><h3>6. Coaching &amp; Development Pack</h3><p>Build a local coaching draft from selected provisional findings. Confirm each finding and whether training is appropriate; process, policy or system issues may require different action. This does not change the QA grade.</p><div id="coaching-selection"></div><label><input type="checkbox" id="coach-approved"> I have reviewed the selected findings and agree these are appropriate individual coaching opportunities for this fictional example.</label><label><input type="checkbox" id="coach-synthetic"> I confirm the selected coaching information is entirely fictional and may be sent to the model provider.</label><button type="button" id="coach-ai">Generate personalised AI coaching</button><div id="coach-ai-status" role="status"></div><div id="coach-ai-results"></div><label><input type="checkbox" id="coach-ai-approved"> I have reviewed the AI coaching suggestions and approve their inclusion in the fictional pack.</label><button type="button" id="coach-export">Print / Save Coaching Pack (PDF)</button><p class="muted">Default learning suggestions are rule-based. Optional ninth AI agent sends selected fictional findings and reviewer rationale to the model provider; local PDF export itself sends nothing.</p></div><div id="print-human" class="print-only"></div><button type="button" class="secondary" id="print">Print / Save QA Report (PDF)</button><p class="muted">Exports are local copies. Keep fictional data only. Human decision is not submitted to the model or saved by this application.</p></section>
+<section><h2>3. QA assessment preparation</h2><p>Review the case handler's actions, not the customer. Missing evidence must be distinguished from a confirmed failing.</p><label><input type="checkbox" id="synthetic"> I confirm all information is invented and contains no real customer or confidential employer information.</label><button type="button" id="run">Run agentic QA review</button><p class="muted">Live review is temporarily password-free and sends fictional evidence to the model provider. A shared five-review rolling limit applies per running server process. No application case database is used.</p><div id="status" role="status"></div></section></form><section id="results" hidden><h2 id="assessment-heading" tabindex="-1">4. Provisional AI QA assessment</h2><div id="summary"></div><div id="counts" class="counts"></div><h3>Priority findings &amp; corrective actions</h3><div id="priorities"></div><h3>Individual testing questions</h3><div id="findings"></div><h3>Independent governance challenge</h3><div id="governance"></div><div id="originals"></div><h3>Regulatory references for human verification</h3><div id="references"></div><h3>5. Human QA decision</h3><label for="decision">Final reviewer decision</label><select id="decision"><option value="">Pending human review</option><option>Pass</option><option>Fail</option><option>Further review</option><option>Escalate</option></select><label for="reviewer">Reviewer rationale / override reason</label><textarea id="reviewer" maxlength="3000"></textarea><div id="coaching-controls" class="coaching-controls"><h3>6. Coaching &amp; Development Pack</h3><p>Select the findings to include in your coaching pack. Add optional AI exercises for any number of selected Fail findings. Further review items appear in the pack as evidence follow-ups.</p><button type="button" class="secondary" id="coach-select-fails">Select all Fail findings</button><div id="coaching-selection"></div><label><input type="checkbox" id="coach-approved"> I have reviewed the selected findings and agree these are appropriate individual coaching opportunities for this fictional example.</label><label><input type="checkbox" id="coach-synthetic"> I confirm the selected coaching information is entirely fictional and may be sent to the model provider.</label><button type="button" id="coach-ai">Generate personalised AI coaching</button><div id="coach-ai-status" role="status"></div><div id="coach-ai-results"></div><label id="coach-ai-approval" style="display:none"><input type="checkbox" id="coach-ai-approved"> I have reviewed the AI coaching suggestions and approve their inclusion in the fictional pack.</label><button type="button" id="coach-export">Print / Save Coaching Pack (PDF)</button><p class="muted">Default learning suggestions are rule-based. Optional ninth AI agent sends selected fictional findings and reviewer rationale to the model provider; local PDF export itself sends nothing.</p></div><div id="print-human" class="print-only"></div><button type="button" class="secondary" id="print">Print / Save QA Report (PDF)</button><p class="muted">Exports are local copies. Keep fictional data only. Human decision is not submitted to the model or saved by this application.</p></section>
 </div><section id="demo-dashboard" aria-labelledby="dashboard-heading" hidden>
   <p class="mi-eyebrow">GURJ AI / MANAGEMENT INTELLIGENCE</p><h2 id="dashboard-heading">BiFD Outcomes Intelligence</h2><div class="mi-population"><strong>12</strong><span>Fictional cases · Demonstration population</span></div>
   <p>Aggregated from twelve authored simulations. Selected-question examples are not complete QA assessments. Select a card or chart row to filter, then open a matching case to inspect its evidence and assessment.</p>
@@ -154,23 +154,34 @@ const coachingThemes=[
 {ids:[18,19,20],title:"Customer outcomes and harm",practice:"Review examples distinguishing foreseeable risk, actual detriment and unknown outcomes.",measure:"Reviewer checks that harm conclusions and next steps are evidence-based."}
 ];
 let coachingAdvice=null, coachingEpoch=0;
-function resetCoachingAdvice(){coachingEpoch++;coachingAdvice=null;$("coach-ai-approved").checked=false;$("coach-ai-results").replaceChildren();$("coach-ai-status").textContent="";$("coach-ai").disabled=false;}
+function resetCoachingAdvice(){coachingEpoch++;coachingAdvice=null;$("coach-ai-approval").style.display="none";$("coach-ai-approved").checked=false;$("coach-ai-results").replaceChildren();$("coach-ai-status").textContent="";$("coach-ai").disabled=false;}
 function refreshCoaching(result){
  resetCoachingAdvice();$("coach-synthetic").checked=false;
  const panel=$("coaching-selection");panel.replaceChildren();$("coach-approved").checked=false;
- const candidates=result.findings.filter(f=>f.status==="Fail"||f.status==="Further review");
+ const failures=result.findings.filter(f=>f.status==="Fail");
+ const candidates=[...failures,...result.findings.filter(f=>f.status==="Further review")];
+ $("coach-select-fails").hidden=!failures.length;
  if(!candidates.length){line(panel,"Development opportunities","No failed or unresolved questions in this assessment. Reinforce evidenced strengths instead.");return}
- for(const f of candidates){const label=document.createElement("label");label.className="coach-option";const check=document.createElement("input");check.type="checkbox";check.value=f.question_id;check.onchange=()=>{$("coach-approved").checked=false;resetCoachingAdvice()};const span=document.createElement("span");span.textContent=f.question_id+" — "+questions[Number(f.question_id.slice(1))-1]+" ("+f.status+")";label.append(check,span);panel.append(label)}
+ for(const f of candidates){const label=document.createElement("label");label.className="coach-option";const check=document.createElement("input");check.type="checkbox";check.value=f.question_id;if(f.status==="Fail")check.className="coach-fail";check.onchange=()=>{$("coach-approved").checked=false;resetCoachingAdvice()};const span=document.createElement("span");span.textContent=f.question_id+" — "+questions[Number(f.question_id.slice(1))-1]+" ("+f.status+")";label.append(check,span);panel.append(label)}
 }
+$("coach-select-fails").onclick=()=>{
+ let changed=false;
+ for(const check of $("coaching-selection").querySelectorAll(".coach-fail")){
+  if(!check.checked){check.checked=true;changed=true}
+ }
+ if(changed){$("coach-approved").checked=false;resetCoachingAdvice()}
+};
 $("decision").addEventListener("input",resetCoachingAdvice);$("reviewer").addEventListener("input",resetCoachingAdvice);$("coach-approved").addEventListener("change",resetCoachingAdvice);$("coach-synthetic").addEventListener("change",resetCoachingAdvice);
 function coachingFingerprint(){return JSON.stringify({decision:$("decision").value,rationale:$("reviewer").value,selected:[...$("coaching-selection").querySelectorAll("input:checked")].map(x=>x.value)});}
 $("coach-ai").onclick=async()=>{
  if(!lastResult)return;
  const data=report();if(!data)return;
- if(data.human_decision==="Pending human review"||!$("coach-approved").checked||!$("coach-synthetic").checked){alert("Confirm fictional data, human QA decision and reviewed coaching selection before requesting AI advice.");return}
+ const status=$("coach-ai-status");
+ if(data.human_decision==="Pending human review"){status.textContent="Record your Human QA decision and rationale in section 5.";return}
+ if(!$("coach-approved").checked||!$("coach-synthetic").checked){status.textContent="Tick both confirmations below the findings before generating AI coaching.";return}
  const selected=new Set([...$("coaching-selection").querySelectorAll("input:checked")].map(x=>x.value));
  const findings=lastResult.findings.filter(f=>selected.has(f.question_id)&&f.status==="Fail");
- if(!findings.length||findings.length>3||findings.length!==selected.size){alert("Select one to three reviewed Fail findings only for AI coaching. Evidence gaps can be included in the local rule-based pack separately.");return}
+ if(!findings.length){status.textContent="Select at least one Fail finding for AI coaching. Further review items can still be included as evidence follow-ups in the PDF.";return}
  resetCoachingAdvice();const epoch=coachingEpoch,fingerprint=coachingFingerprint(),reviewRevision=revision;
  $("coach-ai").disabled=true;$("coach-ai-status").textContent="Coaching agent running…";
  try{
@@ -180,10 +191,15 @@ $("coach-ai").onclick=async()=>{
  if(epoch!==coachingEpoch||reviewRevision!==revision)return;
  if(fingerprint!==coachingFingerprint()){resetCoachingAdvice();return}
  coachingAdvice={fingerprint,recommendations:result.recommendations};
- for(const a of result.recommendations){const card=document.createElement("article");card.className="finding";line(card,a.question_id+" — suggested priority",a.priority);line(card,"Potential root cause (unverified)",a.potential_root_cause);line(card,"Feedback",a.feedback);line(card,"Learning activity",a.learning_activity);line(card,"Success measure",a.success_measure);line(card,"Suggested follow-up",a.followup);$("coach-ai-results").append(card)}
- $("coach-ai-status").textContent="AI coaching returned. Review and approve before export. QA outcome unchanged.";
+ for(const a of result.recommendations){const card=document.createElement("article");card.className="finding";line(card,coachingTitle(a),a.priority+" suggested priority");line(card,"Findings covered",a.question_ids.join(", "));line(card,"Potential root cause (unverified)",a.potential_root_cause);line(card,"Feedback",a.feedback);line(card,"Learning activity",a.learning_activity);line(card,"Success measure",a.success_measure);line(card,"Suggested follow-up",a.followup);$("coach-ai-results").append(card)}
+ $("coach-ai-approval").style.display="block";
+ status.textContent="Review the exercises below before adding them to your PDF.";
  }catch(e){if(epoch===coachingEpoch&&reviewRevision===revision)$("coach-ai-status").textContent=e.message;}finally{if(epoch===coachingEpoch)$("coach-ai").disabled=false}
 };
+function coachingTitle(advice){
+ const question=Number(advice.question_ids[0].slice(1));
+ return coachingThemes.find(theme=>theme.ids.includes(question))?.title||"Coaching exercise";
+}
 function exportCoaching(){
  if(!lastResult)return;
  const data=report();if(!data)return;
@@ -191,7 +207,8 @@ function exportCoaching(){
  const selected=new Set([...$("coaching-selection").querySelectorAll("input:checked")].map(x=>x.value));
  const items=lastResult.findings.filter(f=>selected.has(f.question_id)&&(f.status==="Fail"||f.status==="Further review"));
  if(!items.length){alert("Select at least one reviewed coaching opportunity.");return}
- const groups=coachingThemes.map(t=>({...t,findings:items.filter(f=>t.ids.includes(Number(f.question_id.slice(1))))})).filter(t=>t.findings.length);
+ const groups=coachingThemes.map(t=>({...t,findings:items.filter(f=>f.status==="Fail"&&t.ids.includes(Number(f.question_id.slice(1))))})).filter(t=>t.findings.length);
+ const evidenceGaps=items.filter(f=>f.status==="Further review");
  const advice=coachingAdvice&&$("coach-ai-approved").checked&&coachingAdvice.fingerprint===coachingFingerprint()?coachingAdvice.recommendations:[];
  const w=window.open("","_blank");if(!w){alert("Allow popups to open the local coaching pack.");return}
  const d=w.document;d.title="GURJ AI | Coaching and Development Pack";
@@ -201,9 +218,18 @@ function exportCoaching(){
  const head=el("header","");el("p","GURJ AI | QUALITY & DEVELOPMENT",head);el("h1","Coaching & Development Pack",head);el("p","Fictional demonstration only · Human-reviewed selection · Not an employee performance record",head);
  row(root,"Case",$("ref").value);row(root,"Assessment source",$("assessment-heading").textContent);row(root,"Recorded human QA outcome",data.human_decision);row(root,"Selected development areas",groups.length);
  el("h2","Strengths to reinforce");const strengths=lastResult.findings.filter(f=>f.status==="Pass").slice(0,3);el("p",strengths.length?strengths.map(f=>f.question_id+" "+questions[Number(f.question_id.slice(1))-1]).join("; ")+" — provisional strengths for reviewer confirmation.":"No selected pass findings shown; do not infer absence of strengths.");
- el("h2","Targeted learning areas");
+ if(groups.length)el("h2","Targeted learning areas");
  for(const t of groups){const a=el("article","");el("h3",t.title,a);row(a,"Reviewed questions",t.findings.map(f=>f.question_id+" "+questions[Number(f.question_id.slice(1))-1]+" ("+f.status+")").join("; "));for(const f of t.findings){row(a,f.question_id+" assessment rationale",f.rationale);row(a,"Reviewer action",f.reviewer_action);row(a,"Learning reference",f.reference||"Not supplied");}row(a,"Suggested practice",t.practice);row(a,"Success measure",t.measure)}
- if(advice.length){el("h2","Reviewed AI coaching suggestions");for(const x of advice){const a=el("article","");el("h3",x.question_id+" · "+x.priority+" suggested priority",a);row(a,"Potential root cause (unverified)",x.potential_root_cause);row(a,"Feedback",x.feedback);row(a,"Practice",x.learning_activity);row(a,"Success measure",x.success_measure);row(a,"Follow-up",x.followup)}}
+ if(evidenceGaps.length){
+  el("h2","Evidence follow-ups");
+  for(const f of evidenceGaps){
+   const item=el("article","");
+   el("h3",f.question_id+" — "+questions[Number(f.question_id.slice(1))-1],item);
+   row(item,"Evidence gap",f.rationale);
+   row(item,"Reviewer action",f.reviewer_action);
+  }
+ }
+ if(advice.length){el("h2","Reviewed AI coaching suggestions");for(const x of advice){const a=el("article","");el("h3",coachingTitle(x),a);row(a,"Findings covered",x.question_ids.join(", "));row(a,"Suggested priority",x.priority);row(a,"Potential root cause (unverified)",x.potential_root_cause);row(a,"Feedback",x.feedback);row(a,"Practice",x.learning_activity);row(a,"Success measure",x.success_measure);row(a,"Follow-up",x.followup)}}
  el("h2","Agreed action and follow-up");el("p","Manager to confirm root cause (people, process, policy, technology or evidence gap), training priority and appropriate learning resources. Unresolved findings are not confirmed failures.");el("p","Agreed actions / owner: ________________________________________");el("p","Coaching date: __________________ Follow-up review: __________________");el("p","Suggested retest: review a manager-agreed sample of subsequent fictional cases against the selected questions.");el("p","Local draft for discussion only. No automatic performance decision, no external sharing, no stored employee data.");
 }
 $("coach-export").onclick=exportCoaching;

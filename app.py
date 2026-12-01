@@ -114,7 +114,7 @@ async def bifd_coaching(request: Request):
     body=bytearray()
     async for chunk in request.stream():
         body.extend(chunk)
-        if len(body)>60000:
+        if len(body)>180000:
             raise HTTPException(413,"Coaching payload too large.")
     try:
         case=CoachingInput.model_validate_json(body)
@@ -129,7 +129,7 @@ async def bifd_coaching(request: Request):
     _bifd_coach_usage.append(now)
     _bifd_active+=1
     try:
-        result=await asyncio.wait_for(run_coaching(case),timeout=60)
+        result=await asyncio.wait_for(run_coaching(case),timeout=120)
     except Exception:
         raise HTTPException(502,"Coaching could not complete. Existing QA remains unchanged.") from None
     finally:
