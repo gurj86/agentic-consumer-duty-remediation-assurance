@@ -49,7 +49,7 @@ const context = vm.createContext({
     if (url === "/api/bifd/coaching") {
       coachingRequest = JSON.parse(options.body);
       return {ok: true, json: async () => ({recommendations: [{
-        question_ids: ["Q04", "Q05"], priority: "High", feedback: "Review affordability (CASE.investigation) before agreeing a payment.",
+        question_ids: ["Q04", "Q05"], priority: "High", feedback: "Review affordability (CASE.investigation; CALL-1.notes) before agreeing a payment.",
         learning_activity: "Practise the budget", potential_root_cause: "Unclear",
         success_measure: "Record the budget", followup: "Review the next case"
       }]})};
@@ -167,8 +167,13 @@ async function main() {
   assert.match(preview, /What we still need to check.*Q06/);
   assert.match(preview, /Case feedback.*QA outcome: Fail/);
   assert.match(preview, /Practice & follow-up.*Five-minute exercise.*Practise the budget/);
+  assert.match(preview, /What could the customer afford after essential costs/);
   assert.match(preview, /Agree the next stepActionOwnerCheck-in date/);
   assert.equal(get("coach-pack-content").children.length, 3);
+  const continuation = get("coach-pack-content").children[2].textContent;
+  assert.match(continuation, /Case context: Customer verbally agreed/);
+  assert.match(continuation, /Discuss: What else would you ask/);
+  assert.match(continuation, /QA questions: Q15 Evidence-based decision/);
   assert.doesNotMatch(preview, /assessment rationale|Potential root cause|CASE\.investigation/);
   assert.match(preview, /Review affordability before agreeing a payment/);
   assert.equal(get("coach-pack-preview").hidden, false);
@@ -180,6 +185,11 @@ async function main() {
   assert.equal(get("coach-pack-content").children.length, 0);
   assert.equal(get("results").hidden, false);
   assert.equal(get("demo-total").textContent, "2 of 12 synthetic cases shown");
+  for (const option of options) option.children[0].checked = option === unresolved;
+  get("coach-export").onclick();
+  const evidenceOnly = get("coach-pack-content").children[0].textContent;
+  assert.match(evidenceOnly, /What we still need to check.*Q06.*What would you check in the case notes or call/);
+  get("coach-pack-back").onclick();
   get("clear").onclick();
   assert.equal(get("results").hidden, true);
   console.log("BiFD demo loading, evidence, filtering, governance and mocked live review passed.");
