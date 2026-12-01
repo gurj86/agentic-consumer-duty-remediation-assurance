@@ -41,9 +41,10 @@ const document = {
   createElement: tag => new Element(tag),
   createTextNode: text => ({textContent: text})
 };
+const printDocument = {head: new Element(), body: new Element(), createElement: document.createElement};
 const context = vm.createContext({
   document, URL, AbortController, Option: function (label, value) { Object.assign(this, {label, value}); },
-  window: {matchMedia: () => ({matches: false})},
+  window: {matchMedia: () => ({matches: false}), open: () => ({document: printDocument})},
   fetch: async (url, options) => {
     if (url === "/api/bifd/coaching") {
       coachingRequest = JSON.parse(options.body);
@@ -158,6 +159,10 @@ async function main() {
   assert.deepEqual(coachingRequest.findings.map(finding => finding.question_id), ["Q05", "Q15", "Q04", "Q07"]);
   assert.match(get("coach-ai-results").textContent, /Q04, Q05/);
   assert.equal(get("coach-ai-approval").style.display, "block");
+  get("coach-ai-approved").checked = true;
+  get("coach-export").onclick();
+  assert.match(printDocument.body.textContent, /Evidence follow-upsQ06/);
+  assert.match(printDocument.body.textContent, /Reviewed AI coaching suggestions/);
   assert.equal(get("demo-total").textContent, "2 of 12 synthetic cases shown");
   get("clear").onclick();
   assert.equal(get("results").hidden, true);
