@@ -7,16 +7,16 @@ const demoCases = [
       investigation: "Recorded monthly disposable income of £120.",
       actions: "Agreed £200 monthly repayment for six months.",
       rationale: "Customer verbally agreed, so handler considered the plan affordable.",
-      forbearance: "No alternative option recorded.",
+      forbearance: "QA checked the full arrangement call and linked contact notes. The handler did not discuss any alternative repayment or support options.",
       vulnerability: "Customer reported difficulty paying essential bills.",
-      followup: "No review date documented.",
+      followup: "QA checked the call, arrangement notice and follow-up diary. The handler did not agree a review date, and no review was booked.",
       outcome: "Subsequent outcome not yet known.",
-      observations: "Compare documented rationale with call evidence."
+      observations: "QA listened to the complete arrangement call and checked the affordability record, linked contact notes, arrangement notice and follow-up diary. No later payment or contact history was available."
     },
     call: {
       purpose: "Initial arrears discussion",
       notes: "Customer described difficulty meeting essential bills.",
-      support: "No additional affordability questions noted.",
+      support: "The customer said essential bills were difficult to pay. No further budget questions or alternative support options were discussed before the arrangement was agreed.",
       commitments: "Customer agreed to £200 monthly.",
       timestamps: "03:10 — essential bills discussed; 06:20 — arrangement agreed.",
       differences: "Call observations do not establish affordability."
@@ -24,9 +24,9 @@ const demoCases = [
     findings: [
       ["Q01", "Pass", "circumstances", "Reduced hours and missed instalments were recorded.", "CONC 7.3"],
       ["Q05", "Fail", "actions", "The £200 monthly commitment exceeds recorded disposable income by £80.", "CONC 7.3", "Reassess the budget and agree a sustainable option.", "investigation"],
-      ["Q06", "Further review", "forbearance", "The record does not establish whether alternatives were discussed.", "CONC 7.3", "Check the full listening record or linked notes."],
+      ["Q06", "Fail", "forbearance", "QA checked the full call and linked notes and confirmed alternatives were not discussed.", "CONC 7.3", "Discuss and record suitable alternatives before agreeing a payment."],
       ["Q15", "Fail", "rationale", "Verbal agreement was treated as affordability despite the documented £80 shortfall.", "CONC 7.3", "Document the evidence supporting the decision.", "investigation"],
-      ["Q17", "Further review", "followup", "The evidence does not establish whether a review was booked elsewhere.", "PRIN 2A", "Check the diary and confirmation sent to the customer."],
+      ["Q17", "Fail", "followup", "The complete call, arrangement notice and diary show no review was agreed or booked.", "PRIN 2A", "Agree, record and book a review so the plan can be checked."],
       ["Q19", "Further review", "outcome", "Subsequent outcome is unknown.", "PRIN 2A", "Check payment and contact history before attributing detriment."]
     ],
     summary: {
@@ -48,7 +48,7 @@ const demoCases = [
       vulnerability: "The handler asked whether health, communication or other circumstances affected access to support. The customer requested written information and confirmed email was suitable.",
       followup: "Written confirmation was sent and a review was booked before the plan ended. The customer was given a route to ask for an earlier review.",
       outcome: "At the scheduled review both reduced payments had cleared. The customer reported essential bills were up to date and confirmed shifts had recovered.",
-      observations: "The call and case record agree on the budget, amount, duration, written confirmation and review date."
+      observations: "QA checked the full call, affordability record, dispatch log and scheduled review notes. The records agree on the budget, terms, written confirmation and review date."
     },
     call: {
       purpose: "Discuss temporary income reduction and support.",
@@ -95,7 +95,8 @@ const demoCases = [
       actions: "An interim monthly payment of £55 was agreed pending a review in four weeks.",
       vulnerability: "The customer requested a written summary because concentrating during calls was difficult.",
       followup: "The handler recorded that written confirmation would be sent. The outbound message history was unavailable to the reviewer.",
-      outcome: "The review date has not been reached."
+      outcome: "The review date has not been reached.",
+      observations: "QA checked the call and case notes. The outbound message history was unavailable, so QA could confirm the promise of a written summary but could not confirm delivery."
     },
     call: {
       purpose: "Discuss reduced payments and communication needs.",
