@@ -205,13 +205,13 @@ function appendDecisionTrail(card,f,result){
 }
 
 const coachingThemes=[
-{ids:[1,2,3,15],title:"Investigation and evidence-based decisions",practice:"Use a structured questioning checklist. Record the evidence supporting the decision and distinguish missing evidence from confirmed failure.",measure:"Reviewer checks that the rationale is supported by case and call evidence."},
-{ids:[4,5],title:"Affordability and sustainable arrangements",practice:"Work through income and expenditure examples; compare proposed payments with disposable income and consider essential expenses.",measure:"Reviewer checks that the repayment amount and sustainability are evidenced."},
-{ids:[6,7,13],title:"Forbearance and signposting",practice:"Compare appropriate support options using fictional scenarios and document why the selected option fits the circumstances.",measure:"Reviewer checks evidence of relevant alternatives and rationale."},
-{ids:[8,9,10],title:"Vulnerability and additional support",practice:"Practise identifying indicators, exploring needs sensitively and recording suitable support.",measure:"Reviewer checks that identification, exploration and response are evidenced separately."},
-{ids:[11,12,14],title:"Communication and documentation",practice:"Review sample calls for empathy, clear explanations and accurate notes; distinguish agreement from evidence of affordability.",measure:"Reviewer checks call evidence and consistency of records."},
-{ids:[16,17],title:"Commitments and follow-up",practice:"Use a commitments checklist with owner, due date and completion evidence.",measure:"Reviewer checks that commitments and follow-up are recorded and tracked."},
-{ids:[18,19,20],title:"Customer outcomes and harm",practice:"Review examples distinguishing foreseeable risk, actual detriment and unknown outcomes.",measure:"Reviewer checks that harm conclusions and next steps are evidence-based."}
+{ids:[1,2,3,15],title:"Investigation and evidence-based decisions",discussion:"What else would you ask, and how would you use the answer to explain your decision?",practice:"Use a structured questioning checklist. Record the evidence supporting the decision and distinguish missing evidence from confirmed failure.",measure:"Reviewer checks that the rationale is supported by case and call evidence."},
+{ids:[4,5],title:"Affordability and sustainable arrangements",discussion:"What could the customer afford after essential costs, and when would you check the plan again?",practice:"Work through income and expenditure examples; compare proposed payments with disposable income and consider essential expenses.",measure:"Reviewer checks that the repayment amount and sustainability are evidenced."},
+{ids:[6,7,13],title:"Forbearance and signposting",discussion:"What other support could you offer, and how would you explain the options?",practice:"Compare appropriate support options using fictional scenarios and document why the selected option fits the circumstances.",measure:"Reviewer checks evidence of relevant alternatives and rationale."},
+{ids:[8,9,10],title:"Vulnerability and additional support",discussion:"What would you ask to understand the customer's needs, and what support could you offer?",practice:"Practise identifying indicators, exploring needs sensitively and recording suitable support.",measure:"Reviewer checks that identification, exploration and response are evidenced separately."},
+{ids:[11,12,14],title:"Communication and documentation",discussion:"What would you say differently on the call, and what would you record afterwards?",practice:"Review sample calls for empathy, clear explanations and accurate notes; distinguish agreement from evidence of affordability.",measure:"Reviewer checks call evidence and consistency of records."},
+{ids:[16,17],title:"Commitments and follow-up",discussion:"What did you agree to do, who owns it, and how will you check it happened?",practice:"Use a commitments checklist with owner, due date and completion evidence.",measure:"Reviewer checks that commitments and follow-up are recorded and tracked."},
+{ids:[18,19,20],title:"Customer outcomes and harm",discussion:"What could go wrong for the customer, and what could you do now to reduce that risk?",practice:"Review examples distinguishing foreseeable risk, actual detriment and unknown outcomes.",measure:"Reviewer checks that harm conclusions and next steps are evidence-based."}
 ];
 let coachingAdvice=null, coachingEpoch=0;
 function resetCoachingAdvice(){coachingEpoch++;coachingAdvice=null;$("coach-ai-approval").style.display="none";$("coach-ai-approved").checked=false;$("coach-ai-results").replaceChildren();$("coach-ai-status").textContent="";$("coach-ai").disabled=false;}
@@ -257,7 +257,12 @@ $("coach-ai").onclick=async()=>{
  }catch(e){if(epoch===coachingEpoch&&reviewRevision===revision)$("coach-ai-status").textContent=e.message;}finally{if(epoch===coachingEpoch)$("coach-ai").disabled=false}
 };
 function coachingFeedback(advice){
- return advice.feedback.replace(/ ?\((?:CASE|CALL-\d+)\.[a-z_]+\)/gi,"").trim();
+ return advice.feedback.replace(/\s*\((?:CASE|CALL-\d+)\.[a-z_]+(?:\s*[,;]\s*(?:CASE|CALL-\d+)\.[a-z_]+)*\)/gi,"").trim();
+}
+function coachingContext(findings){
+  const evidence=findings.flatMap(f=>f.evidence).find(item=>item.excerpt?.trim());
+  const observed=evidence?.excerpt.trim().match(/^.{1,220}(?:\s|$)/)?.[0].trim()||evidence?.excerpt.trim().slice(0,220);
+  return observed ? observed+(observed.length<evidence.excerpt.trim().length?"…":"") : "";
 }
 function coachingTitle(advice){
  const question=Number(advice.question_ids[0].slice(1));
@@ -315,9 +320,8 @@ function exportCoaching(){
  }
  if(focus){
   const area=card(feedback,focus.title,"focus");
-  const evidence=focus.findings.flatMap(f=>f.evidence).find(item=>item.excerpt?.trim());
-  const observed=evidence?.excerpt.trim().match(/^.{1,220}(?:\s|$)/)?.[0].trim()||evidence?.excerpt.trim().slice(0,220);
-  if(observed)details(area,"What the reviewer saw",observed+(observed.length<evidence.excerpt.trim().length?"…":""));
+  const observed=coachingContext(focus.findings);
+  if(observed)details(area,"What the reviewer saw",observed);
   details(area,"Why it matters",exercise?coachingFeedback(exercise):focus.measure);
   details(area,"Try this next time",focus.practice);
   el("p","Findings covered: "+focus.findings.map(f=>f.question_id).join(", "),feedback).className="pack-meta";
@@ -350,11 +354,13 @@ function exportCoaching(){
   for(const theme of others){
    const support=exerciseFor(theme);
    const area=card(extra,theme.title);
-   if(support)el("p",coachingFeedback(support),area);
+   const context=support?coachingFeedback(support):coachingContext(theme.findings);
+   if(context)row(area,"Case context",context);
+   row(area,"Discuss",theme.discussion);
    row(area,"Try this",support?.learning_activity||theme.practice);
    row(area,"What good looks like",support?.success_measure||theme.measure);
    if(support?.followup)row(area,"Check in",support.followup);
-   el("p","Findings covered: "+theme.findings.map(f=>f.question_id).join(", "),area).className="pack-meta";
+   el("p","QA questions: "+theme.findings.map(f=>f.question_id+" "+questions[Number(f.question_id.slice(1))-1]).join(" · "),area).className="pack-meta";
   }
   if(evidenceGaps.length){
    const area=card(extra,"What we still need to check","follow-up");
