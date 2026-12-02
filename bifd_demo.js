@@ -133,6 +133,40 @@ const demoCases = [
 {"id":"BIFD-DEMO-012","title":"Documented avoidable financial detriment","theme":"Customer outcomes","agreement":"PCP","recommendation":"Fail","notes":{"circumstances":"Customer reported difficulty meeting essential expenditure.","investigation":"Verified disposable income was £70.","actions":"Handler agreed £170 monthly and declined a lower payment.","rationale":"The documented review confirmed the unaffordable plan caused an avoidable £25 fee, which was later refunded.","forbearance":"No affordable alternative was discussed.","outcome":"The documented £25 fee was refunded; other effects are unknown."},"call":{"purpose":"Fictional support discussion","notes":"Customer reported difficulty meeting essential expenditure.","support":"No affordable alternative was discussed.","commitments":"Handler agreed £170 monthly and declined a lower payment."},"findings":[["Q01","Pass","circumstances","Financial difficulty was recorded.","CONC 7.3"],["Q19","Fail","rationale","The documented review attributes a specific fee to the unsuitable arrangement.","PRIN 2A","Review the decision, remedy and prevention controls."]],"summary":{"rationale":"The documented review attributes a specific fee to the unsuitable arrangement.","actual_harm":"Documented £25 fee attributed to the arrangement and later refunded.","potential_harm":"Review the risk associated with the documented deficiency.","feedback":"Review the decision, remedy and prevention controls."}}
 ];
 
+function affordabilityCoachingGuide(findings) {
+  const demo = demoCases.find(item => item.id === "BIFD-DEMO-FAIL");
+  if ($("ref").value !== demo.id || $("agreement").value !== demo.agreement ||
+      fields.some(([key]) => $("case-" + key).value.trim() !== (demo.notes[key] || "")) ||
+      $("calls").children.length !== 1 ||
+      callFields.some(([key]) => $($("calls").children[0].dataset.prefix + key).value.trim() !== (demo.call[key] || ""))) return null;
+
+  const baseline = findings.filter(f => !f.evidence.some(item => item.source === "QA reviewer notes"));
+  const ids = new Set(baseline.map(f => f.question_id));
+  if (!ids.has("Q04") && !ids.has("Q05")) return null;
+  const budget = demo.notes.investigation.match(/£\d+/)[0];
+  const payment = demo.notes.actions.match(/£\d+/)[0];
+  const priorities = [
+    {ids: ["Q02","Q03","Q04","Q05","Q18","Q20"], title: "Check what the customer can afford",
+     action: "Check what is left after essential costs. Ask which bills the customer might struggle to pay if they agree to the proposed payment."},
+    {ids: ["Q06","Q07","Q08","Q09","Q10","Q13","Q16","Q17"], title: "Explore support and agree a review",
+     action: "Ask what support would help. Talk through a lower payment or another suitable option, then agree when to check how it is working."},
+    {ids: ["Q12","Q14","Q15"], title: "Record why the plan is suitable",
+     action: "Write down the budget, the choices discussed and why the agreed plan suits the customer. Record who will follow up and when."}
+  ].map(item => ({...item, ids: item.ids.filter(id => ids.has(id))})).filter(item => item.ids.length);
+  const facts = ["The agreed payment was " + payment + " a month, against " + budget + " in recorded disposable income. The customer reported difficulty paying essential bills."];
+  if (ids.has("Q06")) facts.push("No alternative support options were recorded. QA checked the whole call and confirmed that none were discussed.");
+  if (ids.has("Q17")) facts.push("No review date was agreed or recorded in the sources QA checked.");
+  return {
+    facts, priorities,
+    practice: "Role-play the call. Check the customer's budget, discuss a sustainable alternative and write the case note.",
+    checks: [
+      "Does the payment fit the budget after essential costs?",
+      "Were the support options explained?",
+      "Does the case note explain the decision and agreed follow-up?"
+    ]
+  };
+}
+
 function demoFinding(demo, [question_id, status, source, rationale, reference, action, extraSource]) {
   const evidence = [source, extraSource].filter(Boolean).map(key => key.startsWith("CALL-1.")
     ? {source: key, excerpt: demo.call[key.slice(7)]}

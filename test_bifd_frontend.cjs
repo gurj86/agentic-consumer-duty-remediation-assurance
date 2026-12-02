@@ -193,19 +193,17 @@ async function main() {
   get("coach-pack-note").value = "Thanks for taking time to work through this case.";
   get("coach-export").onclick();
   const preview = get("coach-pack-content").textContent;
-  assert.match(preview, /A note for youThanks for taking time/);
+  assert.match(preview, /Thanks for taking time/);
+  assert.match(preview, /Coaching prioritiesCase feedback and practice guide/);
+  assert.match(preview, /What we found.*£200 a month, against £120/);
+  assert.match(preview, /No alternative support options were recorded/);
+  assert.match(preview, /Check what the customer can afford.*Explore support and agree a review.*Record why the plan is suitable/);
   assert.match(preview, /What we still need to check.*Q19/);
-  assert.match(preview, /Case feedback.*QA outcome: Fail/);
-  assert.match(preview, /Practice & follow-up.*Five-minute exercise.*Practise the budget/);
-  assert.match(preview, /What could the customer afford after essential costs/);
-  assert.match(preview, /Agree the next stepActionOwnerCheck-in date/);
-  assert.equal(get("coach-pack-content").children.length, 3);
-  const continuation = get("coach-pack-content").children[2].textContent;
-  assert.match(continuation, /Case context: Customer verbally agreed/);
-  assert.match(continuation, /Discuss: What else would you ask/);
-  assert.match(continuation, /QA questions: Q15 Evidence-based decision/);
-  assert.doesNotMatch(preview, /assessment rationale|Potential root cause|CASE\.investigation/);
-  assert.match(preview, /Review affordability before agreeing a payment/);
+  assert.match(preview, /Practise before your next check-in.*Role-play the call/);
+  assert.match(preview, /What to review together.*Does the payment fit the budget/);
+  assert.match(preview, /QA questions · 1: Q04, Q05/);
+  assert.doesNotMatch(preview, /Other points to discuss|Case context|CASE\.investigation/);
+  assert.equal(get("coach-pack-content").children.length, 1);
   assert.equal(get("coach-pack-preview").hidden, false);
   assert.equal(printCalls, 0);
   get("coach-pack-print").onclick();
@@ -219,6 +217,27 @@ async function main() {
   get("coach-export").onclick();
   const evidenceOnly = get("coach-pack-content").children[0].textContent;
   assert.match(evidenceOnly, /What we still need to check.*Q19.*What would you check in the case notes or call/);
+  get("coach-pack-back").onclick();
+  run(`loadSampleEvidence(demoCases[2]); render({
+    recommendation: "Fail",
+    findings: [{...demoFinding(demoCases[2],demoCases[2].findings.find(row=>row[0]==="Q10")),
+      status:"Fail", evidence:[{source:"QA reviewer notes",excerpt:"The dispatch log confirms no written summary was sent."}]}],
+    summary: demoCases[2].summary, references:{}, agents_consulted:[],
+    governance:{concerns:[],challenged_questions:[]}
+  });`);
+  get("confirm-supported").onclick();
+  get("coach-select-fails").onclick();
+  get("decision").value = "Fail";
+  get("reviewer").value = "Confirmed against the dispatch log.";
+  get("coach-approved").checked = true;
+  get("coach-export").onclick();
+  const differentCase = get("coach-pack-content").textContent;
+  assert.match(differentCase, /What we found.*dispatch log confirms no written summary/);
+  assert.match(differentCase, /Ask what extra support would help/);
+  assert.match(differentCase, /QA questions · 1: Q10/);
+  assert.doesNotMatch(differentCase, /£120|£200|sustainable alternative/);
+  get("coach-pack-print").onclick();
+  assert.equal(printCalls, 2);
   get("coach-pack-back").onclick();
   get("clear").onclick();
   assert.equal(get("results").hidden, true);
