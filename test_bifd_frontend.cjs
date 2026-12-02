@@ -128,7 +128,8 @@ async function main() {
       ...review.findings.filter(row => row[0] === "Q10").map(row => run("demoFinding")(review, row))],
     summary: review.summary, references: {}, agents_consulted: [],
     original_challenged_findings: original,
-    governance: {concerns: [review.challenge], challenged_questions: ["Q10"]}
+    governance: {concerns: [review.challenge], challenged_questions: ["Q10"], summary_supported: false,
+      question_explanations: [{question_id: "Q10", explanation: "The call confirms a promise. Check whether the summary was actually sent."}]}
   };
   await get("run").onclick();
   assert.equal(requestCount, 0);
@@ -139,6 +140,10 @@ async function main() {
   assert.equal(get("results").hidden, false);
   assert.doesNotMatch(get("summary").textContent, /Authored simulation/);
   assert.match(get("findings").textContent, /Governance decision trail/);
+  assert.match(get("governance-overview").textContent, /Q10.*Pass → Further review/);
+  assert.equal(get("governance-detail").open, false);
+  const challenged = get("finding-review-list").children.find(row => row.children[0].textContent.startsWith("Q10"));
+  assert.match(challenged.textContent, /Why it needs a check: The call confirms a promise/);
   assert.equal(get("summary").textContent, "Provisional recommendation: Further review");
   assert.equal(get("findings").children[0].children[0].textContent, "Fail (4)");
   assert.match(get("findings").children[0].children[1].textContent, /Q05.*Rationale/);

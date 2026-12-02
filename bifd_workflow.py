@@ -109,10 +109,14 @@ class Summary(BaseModel):
     actual_harm: str
     potential_harm: str
     feedback: str
+class GovernanceExplanation(BaseModel):
+    question_id: str
+    explanation: str
 class Governance(BaseModel):
     concerns: list[str]
     challenged_questions: list[str]
     summary_supported: bool
+    question_explanations: list[GovernanceExplanation] = Field(default_factory=list)
 class QAResult(BaseModel):
     recommendation: Literal["Pass","Fail","Further review"]
     findings: list[Finding]
@@ -203,7 +207,7 @@ async def run_bifd(case, progress=None):
         await asyncio.gather(*jobs,return_exceptions=True)
     findings.sort(key=lambda f:f.question_id)
     summary=await invoke("Lead QA","Summarise provisional findings whose excerpts were mechanically matched to supplied notes, never call these independently validated or approved, distinguish actual and potential harm, and draft constructive feedback. Do not override statuses or introduce new evidence. State actual harm not established if evidence is insufficient.",Summary,evidence+"\nProvisional findings with excerpt checks:\n"+json.dumps([f.model_dump() for f in findings]))
-    audit=await invoke("Independent governance","Challenge unsupported decisions, contradictory evidence, applicability and harm inference. Review the draft summary as well as the questions. Set summary_supported false if ANY summary claim is unsupported, including harm or causation. Return affected question IDs only when the specific status or rationale is unsupported; distinguish wording concerns from substantive errors. Do not challenge a finding solely because a different question has a gap. Do not replace facts.",Governance,evidence+"\nFindings:\n"+json.dumps([f.model_dump() for f in findings])+"\nDraft summary:\n"+summary.model_dump_json())
+    audit=await invoke("Independent governance","Challenge unsupported decisions, contradictory evidence, applicability and harm inference. Review the draft summary as well as the questions. Set summary_supported false if ANY summary claim is unsupported, including harm or causation. Return affected question IDs only when the specific status or rationale is unsupported; distinguish wording concerns from substantive errors. Do not challenge a finding solely because a different question has a gap. For each challenged question, add one question_explanations entry with the same question ID and a plain-English explanation of what the evidence does not show or what the reviewer should check. Keep each explanation to one or two short sentences. Put any detailed reasoning and sources in concerns. Do not replace facts.",Governance,evidence+"\nFindings:\n"+json.dumps([f.model_dump() for f in findings])+"\nDraft summary:\n"+summary.model_dump_json())
     challenged=set(audit.challenged_questions)
     invalid_challenge=bool(challenged-set(QUESTIONS))
     if invalid_challenge:
