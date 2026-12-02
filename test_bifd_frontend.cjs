@@ -139,6 +139,12 @@ async function main() {
   assert.equal(get("results").hidden, false);
   assert.doesNotMatch(get("summary").textContent, /Authored simulation/);
   assert.match(get("findings").textContent, /Governance decision trail/);
+  assert.equal(get("summary").textContent, "Provisional recommendation: Further review");
+  assert.equal(get("findings").children[0].children[0].textContent, "Fail (4)");
+  assert.match(get("findings").children[0].children[1].textContent, /Q05.*Rationale/);
+  assert.match(get("assessment-conclusion").textContent, /Actual harm/);
+  assert.match(get("assessment-narrative-content").textContent, /QA rationale.*Draft handler feedback/);
+  assert.equal(get("assessment-narrative").open, false);
   responseBody.findings.push(
     {...responseBody.findings[0], question_id: "Q04", status: "Fail"},
     {...responseBody.findings[0], question_id: "Q07", status: "Fail"}
