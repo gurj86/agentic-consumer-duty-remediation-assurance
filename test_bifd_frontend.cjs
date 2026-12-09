@@ -148,6 +148,15 @@ async function main() {
   assert.equal(get("findings").children[0].children[0].textContent, "Fail (4)");
   assert.match(get("findings").children[0].children[1].textContent, /Q05.*Rationale/);
   assert.match(get("assessment-conclusion").textContent, /Actual harm/);
+  assert.match(get("executive-summary").textContent, /Key fail themes.*Actual customer detriment.*Priority next actions/);
+  assert.match(get("qa-alignment").textContent, /Not available.*no confirmed questions/);
+  assert.equal(get("evidence-overview").children.length,3);
+  assert.match(get("findings").textContent,/Evidence: Sufficient/);
+  assert.equal(run(`questionEvidence({status:"Pass",evidence:[{source:"CASE.investigation",excerpt:"£120"}]}).label`),"Sufficient");
+  assert.equal(run(`questionEvidence({status:"Pass",evidence:[{source:"CASE.investigation",excerpt:"fabricated evidence"}]}).label`),"Insufficient");
+  assert.equal(run(`questionEvidence({status:"Further review",evidence:[{source:"CASE.investigation",excerpt:"£120"}]}).label`),"Partial");
+  assert.equal(run(`questionEvidence({status:"Pass",evidence:[{source:"CASE.investigation",excerpt:"£120"},{source:"CASE.investigation",excerpt:"not present"}]}).label`),"Partial");
+  assert.equal(run(`questionEvidence({status:"Not applicable",evidence:[]}).label`),"Insufficient");
   assert.match(get("assessment-narrative-content").textContent, /QA rationale.*Draft handler feedback/);
   assert.equal(get("assessment-narrative").open, false);
   responseBody.findings.push(
@@ -173,6 +182,13 @@ async function main() {
     }
   }
   assert.equal(get("finding-review-progress").textContent, responseBody.findings.length + " of " + responseBody.findings.length + " questions confirmed.");
+  assert.equal(run("calculateAlignment(lastResult,reviewedFindings()).overrides"),1);
+  assert.equal(run("calculateAlignment(lastResult,reviewedFindings()).pending"),0);
+  assert.equal(run("calculateAlignment(lastResult,reviewedFindings()).governance"),1);
+  assert.match(get("qa-alignment").textContent,/Human overrides: 1/);
+  assert.match(get("qa-alignment").textContent,/Q10: Further review → Fail/);
+  assert.equal(run(`calculateAlignment(lastResult,[{question_id:"Q05",status:"Fail"}]).percent`),100);
+  assert.equal(run(`calculateAlignment(lastResult,[]).percent`),null);
   const options = get("coaching-selection").children;
   assert.deepEqual(options.filter(option => option.textContent.includes("(Fail)"))
     .map(option => option.children[0].value), ["Q05", "Q06", "Q15", "Q17", "Q10", "Q04", "Q07"]);
@@ -241,6 +257,8 @@ async function main() {
   get("coach-pack-back").onclick();
   get("clear").onclick();
   assert.equal(get("results").hidden, true);
-  console.log("BiFD demo loading, evidence, filtering, governance and mocked live review passed.");
+  assert.equal(get("qa-alignment").children.length,0);
+  assert.equal(get("executive-summary").children.length,0);
+  console.log("BiFD demo, coaching, executive summary, evidence indicators and alignment checks passed.");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
