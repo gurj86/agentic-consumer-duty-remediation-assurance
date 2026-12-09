@@ -207,13 +207,30 @@ async def run_bifd(case, progress=None):
         await asyncio.gather(*jobs,return_exceptions=True)
     findings.sort(key=lambda f:f.question_id)
     summary=await invoke("Lead QA","Summarise provisional findings whose excerpts were mechanically matched to supplied notes, never call these independently validated or approved, distinguish actual and potential harm, and draft constructive feedback. Do not override statuses or introduce new evidence. State actual harm not established if evidence is insufficient.",Summary,evidence+"\nProvisional findings with excerpt checks:\n"+json.dumps([f.model_dump() for f in findings]))
-    audit=await invoke("Independent governance","Challenge unsupported decisions, contradictory evidence, applicability and harm inference. Review the draft summary as well as the questions. Set summary_supported false if ANY summary claim is unsupported, including harm or causation. Return affected question IDs only when the specific status or rationale is unsupported; distinguish wording concerns from substantive errors. Do not challenge a finding solely because a different question has a gap. For each challenged question, add one question_explanations entry with the same question ID and a plain-English explanation of what the evidence does not show or what the reviewer should check. Keep each explanation to one or two short sentences. Put any detailed reasoning and sources in concerns. Do not replace facts.",Governance,evidence+"\nFindings:\n"+json.dumps([f.model_dump() for f in findings])+"\nDraft summary:\n"+summary.model_dump_json())
-    challenged=set(audit.challenged_questions)
-    invalid_challenge=bool(challenged-set(QUESTIONS))
-    if invalid_challenge:
-        audit.concerns.append("Governance output contained unknown question identifiers; human verification required.")
-    original_challenged=[f for f in findings if f.question_id in challenged or invalid_challenge]
-    findings=[missing(f.question_id,"Governance challenge requires human verification.") if f.question_id in challenged or invalid_challenge else f for f in findings]
+    audit=await invoke("Independent governance","Challenge unsupported decisions, contradictory evidence, applicability and harm inference. Review the draft summary as well as the questions. Set summary_supported false if ANY summary claim is unsupported, including harm or causation. Return affected question IDs only when the specific status or rationale is unsupported; distinguish wording concerns from substantive errors. Do not challenge a finding solely because a different question has a gap. A Further review finding is already unresolved: retain it unless its rationale makes a specific unsupported factual claim. Missing additional evidence does not invalidate a narrowly supported finding. Explicitly documented absence of an action is evidence, not merely an absence of documentation. Assess each question separately; do not use a blanket challenge to express general caution or a summary concern. Do not demand original audio or documents beyond the supplied fictional QA observations. Exact excerpts were already mechanically checked; focus on their meaning. Use only exact question IDs Q01 through Q20. If a finding is supported, do not list it as challenged. There is no target number of challenges. For each challenged question, add one question_explanations entry with the same question ID and a plain-English explanation of what the evidence does not show or what the reviewer should check. Keep each explanation to one or two short sentences. Put any detailed reasoning and sources in concerns. Do not replace facts.",Governance,evidence+"\nFindings:\n"+json.dumps([f.model_dump() for f in findings])+"\nDraft summary:\n"+summary.model_dump_json())
+    # A malformed governance ID is an audit-level control exception, not evidence
+    # that every independently assessed question is wrong.
+    requested=set(audit.challenged_questions)
+    challenged=requested.intersection(QUESTIONS)
+    invalid_ids=requested.difference(QUESTIONS)
+    if invalid_ids:
+        audit.concerns.append("Governance returned unknown question identifiers. Governance output requires human verification; valid question-level challenges are retained.")
+        audit.summary_supported=False
+    audit.challenged_questions=sorted(challenged)
+    explanations={}
+    for item in audit.question_explanations:
+        if item.question_id in challenged and item.explanation.strip():
+            explanations.setdefault(item.question_id,item.explanation.strip())
+    audit.question_explanations=[GovernanceExplanation(question_id=q,explanation=explanations[q]) for q in sorted(explanations)]
+    unexplained=challenged.difference(explanations)
+    if unexplained:
+        audit.concerns.append("Governance challenge lacks a question-specific explanation for: "+", ".join(sorted(unexplained))+". Human verification required.")
+    if len(challenged)==len(QUESTIONS):
+        audit.concerns.append("Governance challenged the entire assessment. Treat this as an exceptional review requiring human verification, not evidence of 20 confirmed failures.")
+    original_challenged=[f for f in findings if f.question_id in challenged]
+    # Preserve the original source excerpts for human inspection, but never
+    # present a challenged status or rationale as an approved conclusion.
+    findings=[f.model_copy(update={"status":"Further review","rationale":"Governance challenge requires human verification. "+explanations.get(f.question_id,"No question-specific explanation returned."),"reviewer_action":"Review the original finding, cited evidence and governance concern."}) if f.question_id in challenged else f for f in findings]
     if challenged or not audit.summary_supported:
         # Rebuild a conservative summary from remaining unchallenged, excerpt-checked findings.
         # No additional model request and no reuse of the disputed draft.

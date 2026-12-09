@@ -97,6 +97,42 @@ class Workflow(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.recommendation,"Fail")
         self.assertIn("Q04",result.summary.feedback)
         self.assertNotIn("Unsupported claim",result.summary.actual_harm)
+    async def test_invalid_governance_id_does_not_blanket_downgrade(self):
+        outputs=[SpecialistResult(findings=[finding(q,"Fail" if q=="Q05" else "Pass") for q in ids]) for _,ids in SPECIALISTS]
+        outputs += [Summary(rationale="Draft",actual_harm="Unknown",potential_harm="Unknown",feedback="Draft"),
+                    Governance(concerns=[],challenged_questions=["Q21","Q14","Q14"],summary_supported=True,
+                               question_explanations=[{"question_id":"Q14","explanation":"Check the consistency of records."}])]
+        with patch("bifd_workflow.Runner.run",new=AsyncMock(side_effect=[SimpleNamespace(final_output=x) for x in outputs])):
+            result=await run_bifd(case())
+        self.assertEqual(result.recommendation,"Fail")
+        self.assertEqual(result.governance.challenged_questions,["Q14"])
+        self.assertFalse(result.governance.summary_supported)
+        self.assertTrue(any("unknown question identifiers" in c for c in result.governance.concerns))
+        self.assertEqual([f.question_id for f in result.original_challenged_findings],["Q14"])
+        by_id={f.question_id:f for f in result.findings}
+        self.assertEqual(by_id["Q05"].status,"Fail")
+        self.assertEqual(by_id["Q14"].status,"Further review")
+        self.assertEqual(by_id["Q14"].evidence[0].excerpt,"£120")
+        self.assertIn("Check the consistency",by_id["Q14"].rationale)
+        self.assertEqual(sum(f.status=="Further review" for f in result.findings),1)
+    async def test_invalid_id_only_prevents_unqualified_pass(self):
+        outputs=[SpecialistResult(findings=[finding(q) for q in ids]) for _,ids in SPECIALISTS]
+        outputs += [Summary(rationale="Draft",actual_harm="Unknown",potential_harm="Unknown",feedback="Draft"),
+                    Governance(concerns=[],challenged_questions=["Q99"],summary_supported=True)]
+        with patch("bifd_workflow.Runner.run",new=AsyncMock(side_effect=[SimpleNamespace(final_output=x) for x in outputs])):
+            result=await run_bifd(case())
+        self.assertEqual(result.recommendation,"Further review")
+        self.assertTrue(all(f.status=="Pass" for f in result.findings))
+        self.assertFalse(result.original_challenged_findings)
+    async def test_valid_full_challenge_not_suppressed(self):
+        outputs=[SpecialistResult(findings=[finding(q) for q in ids]) for _,ids in SPECIALISTS]
+        outputs += [Summary(rationale="Draft",actual_harm="Unknown",potential_harm="Unknown",feedback="Draft"),
+                    Governance(concerns=[],challenged_questions=list(QUESTIONS),summary_supported=False)]
+        with patch("bifd_workflow.Runner.run",new=AsyncMock(side_effect=[SimpleNamespace(final_output=x) for x in outputs])):
+            result=await run_bifd(case())
+        self.assertTrue(all(f.status=="Further review" for f in result.findings))
+        self.assertTrue(any("entire assessment" in c for c in result.governance.concerns))
+        self.assertTrue(any("lacks a question-specific explanation" in c for c in result.governance.concerns))
     async def test_model_failure_stops_review(self):
         with patch("bifd_workflow.Runner.run",new=AsyncMock(side_effect=RuntimeError("simulated outage"))):
             events=[]
