@@ -11,6 +11,8 @@ from governance.workspace import CustomCase, assess_custom, sample_consistency
 from governance.reporting import pdf_report
 from governance.control_centre import fictional, actual_summary, ReviewNote, record_note
 from governance.executive import executive_pdf
+from governance.comparison import CASES, configured_models, compare
+from pydantic import BaseModel, ConfigDict
 
 app = FastAPI(title="GURJ AI Governance", docs_url=None, redoc_url=None, openapi_url=None)
 BASE = Path(__file__).resolve().parent
@@ -29,7 +31,7 @@ def authorise(request):
     if not hmac.compare_digest(supplied.encode(), ("Bearer "+token).encode()):
         raise HTTPException(401, "Access token required.")
 
-async def execute(request, operation, calls):
+async def execute(request, operation, calls, store=reports):
     global calls_reserved
     if not os.getenv("GOVERNANCE_ACCESS_TOKEN") or not os.getenv("OPENAI_API_KEY"):
         raise HTTPException(503, "Live assessments are disabled.")
@@ -42,10 +44,11 @@ async def execute(request, operation, calls):
         calls_reserved += calls
         try:
             result = await operation()
-            reports[result["run_id"]] = result
-            while len(reports)>10:
-                old_id, _ = reports.popitem(last=False)
-                review_notes.pop(old_id, None)
+            store[result["run_id"]] = result
+            while len(store)>10:
+                old_id, _ = store.popitem(last=False)
+                if store is reports:
+                    review_notes.pop(old_id, None)
             return result
         except Exception:
             raise HTTPException(502, "Assessment failed; no assurance decision issued.")
@@ -125,3 +128,29 @@ async def control_pdf(request: Request, source: str = "actual"):
     data = fictional() if source == "demo" else actual_summary(list(reports.values()))
     return Response(executive_pdf(data), media_type="application/pdf",
                     headers={"Content-Disposition":'attachment; filename="governance-executive.pdf"',"Cache-Control":"no-store"})
+
+comparison_reports = OrderedDict()
+class ComparisonRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    models: list[str]
+
+@app.get("/model-lab")
+async def model_lab():
+    return FileResponse(BASE / "model_lab.html", media_type="text/html", headers={"Cache-Control":"no-store"})
+
+@app.get("/api/comparison/config")
+async def comparison_config(request: Request):
+    authorise(request)
+    return {"models":configured_models(),"cases":CASES,"reserved_calls_per_run":36}
+
+@app.post("/api/comparison/{case_id}")
+async def comparison_run(case_id: str, body: ComparisonRequest, request: Request):
+    authorise(request)
+    if case_id not in CASES or len(body.models)!=2 or len(set(body.models))!=2 or not set(body.models).issubset(configured_models()):
+        raise HTTPException(400,"Select two distinct configured models and a known case")
+    return await execute(request, lambda:compare(case_id,body.models),36,store=comparison_reports)
+
+@app.get("/api/comparison-results")
+async def comparison_results(request: Request):
+    authorise(request)
+    return list(comparison_reports.values())
