@@ -31,7 +31,9 @@ def authorise(request):
     if not hmac.compare_digest(supplied.encode(), ("Bearer "+token).encode()):
         raise HTTPException(401, "Access token required.")
 
-async def execute(request, operation, calls, store=reports):
+async def execute(request, operation, calls, store=None):
+    if store is None:
+        store = reports
     global calls_reserved
     if not os.getenv("GOVERNANCE_ACCESS_TOKEN") or not os.getenv("OPENAI_API_KEY"):
         raise HTTPException(503, "Live assessments are disabled.")
@@ -59,7 +61,7 @@ async def dashboard():
 
 @app.get("/health")
 async def health():
-    return {"status":"ok","module":"governance","version":"0.5.0","live_enabled":bool(os.getenv("GOVERNANCE_ACCESS_TOKEN") and os.getenv("OPENAI_API_KEY"))}
+    return {"status":"ok","module":"governance","version":"0.6.0","live_enabled":bool(os.getenv("GOVERNANCE_ACCESS_TOKEN") and os.getenv("OPENAI_API_KEY"))}
 
 @app.get("/api/scenarios")
 async def scenarios():
