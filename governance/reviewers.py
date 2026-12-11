@@ -153,5 +153,5 @@ async def run_governance(case, *, model=None, reviewer=review_one):
                    "reviewer_diagnostics": [{"agent": f.agent, "status": f.status.value,
                        "rationale": f.rationale} for f in findings],
                    "citation_sources": citation_sources(payload),
-                   "reviewer_version": "0.4.0"})
+                   "reviewer_version": "0.6.0"})
     return output
