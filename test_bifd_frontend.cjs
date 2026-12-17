@@ -43,7 +43,7 @@ const document = {
 };
 let printCalls = 0;
 const context = vm.createContext({
-  document, URL, AbortController, Option: function (label, value) { Object.assign(this, {label, value}); },
+  document, URL, AbortController, TextDecoder, Option: function (label, value) { Object.assign(this, {label, value}); },
   window: {matchMedia: () => ({matches: false}), print: () => { printCalls++; }},
   fetch: async (url, options) => {
     if (url === "/api/bifd/coaching") {
@@ -241,6 +241,86 @@ async function main() {
   get("coach-pack-back").onclick();
   get("clear").onclick();
   assert.equal(get("results").hidden, true);
+  // Exercise the optional office directly against chunked, mocked server events.
+  assert.match(html, /id="office-toggle"[^>]*aria-expanded="false"/);
+  get("office-toggle").onclick();
+  assert.equal(get("agent-office").hidden, false);
+  assert.equal(get("office-toggle").attributes["aria-expanded"], "true");
+  assert.equal(get("office-specialists").children.length, 6);
+  const deskState = name => run("officeDesks").get(name).desk.dataset.state;
+  const specialistNames = run("officeNames.slice(0,6)");
+  const agent = (name, state) => ({type:"agent", name, state});
+  const final = {...responseBody, agents_consulted: [...specialistNames, "Lead QA", "Independent governance"]};
+  const encoder = new TextEncoder();
+  async function stream(events, afterEvent = () => {}) {
+    const chunks = events.map(e => encoder.encode(JSON.stringify(e)+"\n"));
+    let index=0;
+    return run("readReviewResponse")({
+      headers:{get:()=>"application/x-ndjson"},
+      body:{getReader:()=>({
+        async read(){ if(index)afterEvent(index);return index<chunks.length?{done:false,value:chunks[index++]}:{done:true}; },
+        async cancel(){}
+      })}
+    },run("revision"));
+  }
+  run('renderAgentTeam("running")');
+  const events = [
+    ...specialistNames.map(n=>agent(n,"running")),
+    ...specialistNames.map(n=>agent(n,"complete")),
+    agent("Lead QA","running"),agent("Lead QA","complete"),
+    agent("Independent governance","running"),agent("Independent governance","complete"),
+    {type:"result",result:final}
+  ];
+  const result = await stream(events, index=>{
+    if(index===6){
+      assert.ok(specialistNames.every(n=>deskState(n)==="running"));
+      assert.equal(get("office-to-lead").dataset.state,"waiting");
+    }
+    if(index===12){
+      assert.equal(get("office-to-lead").dataset.state,"waiting");
+      assert.equal(get("office-progress").textContent,"6 / 8 agent outputs returned");
+    }
+    if(index===13){
+      assert.equal(get("office-to-lead").dataset.state,"received");
+      assert.equal(get("office-to-lead").dataset.motion,"yes");
+      assert.equal(get("office-to-governance").dataset.state,"waiting");
+    }
+    if(index===15){
+      assert.equal(get("office-to-governance").dataset.state,"received");
+      assert.equal(get("office-to-human").dataset.state,"waiting");
+    }
+  });
+  run("render")(result);
+  assert.equal(get("office-to-human").dataset.state,"received");
+  assert.equal(deskState("Human QA"),"pending");
+  assert.equal(get("office-results").hidden,false);
+  assert.equal(get("office-progress").textContent,"8 / 8 agent outputs returned");
+  get("clear").onclick();
+  assert.equal(get("office-to-lead").dataset.state,"waiting");
+  assert.equal(get("office-results").hidden,true);
+  run('renderAgentTeam("running")');
+  await assert.rejects(stream([agent("Investigation","running"),agent("Investigation","failed"),{type:"error",message:"Review failed."}]),/Review failed/);
+  run('renderAgentTeam("failed")');
+  assert.equal(deskState("Investigation"),"failed");
+  assert.equal(get("office-to-human").dataset.state,"waiting");
+  assert.equal(get("office-results").hidden,true);
+  get("clear").onclick();
+  run("render")(final);
+  assert.equal(get("office-to-human").dataset.motion,"no");
+  assert.match(get("office-event").textContent,/live events were unavailable/);
+  get("office-toggle").onclick();
+  assert.equal(get("agent-office").hidden,true);
+  assert.equal(get("office-toggle").attributes["aria-expanded"],"false");
+  get("load-primary").onclick();
+  get("synthetic").checked = true;
+  const beforeOfficeRun = requestCount;
+  await get("run-office").onclick();
+  assert.equal(requestCount,beforeOfficeRun+1);
+  assert.equal(get("agent-office").hidden,false);
+  assert.equal(get("run-office").disabled,false);
+  assert.equal(get("office-results").hidden,false);
+  console.log("BiFD live office: parallel stages, real handovers, errors, reset and JSON fallback passed.");
   console.log("BiFD demo loading, evidence, filtering, governance and mocked live review passed.");
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });
+
