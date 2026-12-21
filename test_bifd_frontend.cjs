@@ -43,6 +43,7 @@ const document = {
 };
 let printCalls = 0;
 const context = vm.createContext({
+  setTimeout: fn=>{context.nextReplay=fn;return 1}, clearTimeout:()=>{context.nextReplay=null},
   document, URL, AbortController, TextDecoder, Option: function (label, value) { Object.assign(this, {label, value}); },
   window: {matchMedia: () => ({matches: false}), print: () => { printCalls++; }},
   fetch: async (url, options) => {
@@ -319,6 +320,42 @@ async function main() {
   assert.equal(get("agent-office").hidden,false);
   assert.equal(get("run-office").disabled,false);
   assert.equal(get("office-results").hidden,false);
+  get("clear").onclick();
+  run('renderAgentTeam("running")');
+  const rich = [
+    {type:"assignment",name:"Investigation",questions:["Q01","secret"],sources:["CONC 7.3","secret"]},
+    ...events.slice(0,12),
+    {type:"checked",name:"Investigation",questions:["Q01"],matched:["Q01"],excerpt:"secret"},
+    {type:"handover",target:"Lead QA"},...events.slice(12,14),
+    {type:"handover",target:"Independent governance"},...events.slice(14,16),
+    {type:"challenge",questions:["Q10"],summary_supported:false},
+    {type:"handover",target:"Human QA"},events.at(-1)
+  ];
+  const captured = await stream(rich);
+  assert.equal(get("office-results").hidden,true);
+  run("render")(captured);
+  run("officeFinish()");
+  assert.doesNotMatch(run("JSON.stringify(officeSaved)"), /secret|rationale|excerpt|recommendation/);
+  assert.match(get("office-log").textContent,/matched excerpts for Q01/);
+  assert.match(get("office-log").textContent,/check Q10/);
+  const prior = run("lastResult");
+  const requests = requestCount;
+  get("office-replay").onclick();
+  assert.match(get("office-mode").textContent,/Recorded run/);
+  assert.equal(get("office-results").hidden,true);
+  for(let i=1;i<rich.length-1;i++)context.nextReplay();
+  assert.equal(deskState("Human QA"),"pending");
+  get("office-replay").onclick();
+  assert.equal(run("lastResult"),prior);
+  assert.equal(requestCount,requests);
+  assert.equal(get("office-results").hidden,false);
+  get("office-replay").onclick();
+  get("clear").onclick();
+  assert.equal(context.nextReplay,null);
+  assert.equal(get("office-results").hidden,true);
+  run('officeFallback("3D unavailable. Showing 2D.")');
+  assert.equal(get("office-floor").hidden,false);
+  assert.equal(get("office-stage").hidden,true);
   console.log("BiFD live office: parallel stages, real handovers, errors, reset and JSON fallback passed.");
   console.log("BiFD demo loading, evidence, filtering, governance and mocked live review passed.");
 }
