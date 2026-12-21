@@ -72,8 +72,13 @@ class Workflow(unittest.IsolatedAsyncioTestCase):
         outputs += [Summary(rationale="Draft",actual_harm="Unsupported claim",potential_harm="Unknown",feedback="Draft"),
                     Governance(concerns=["Unsupported harm"],challenged_questions=["Q05"],summary_supported=False)]
         with patch("bifd_workflow.Runner.run",new=AsyncMock(side_effect=[SimpleNamespace(final_output=x) for x in outputs])) as runner:
+            activity=[]
             events=[]
-            result=await run_bifd(case(), progress=lambda name,state: events.append((name,state)))
+            result=await run_bifd(case(), activity=activity.append, progress=lambda name,state: events.append((name,state)))
+        self.assertEqual([e["target"] for e in activity if e["type"]=="handover"],["Lead QA","Independent governance"])
+        self.assertEqual(activity[-1]["questions"],["Q05"])
+        self.assertEqual(sum(len(e["matched"]) for e in activity if e["type"]=="checked"),20)
+        self.assertNotIn("£120",str(activity))
         self.assertEqual(runner.await_count,8)
         for name in AGENT_SOURCES:
             self.assertLess(events.index((name,"running")),events.index((name,"complete")))
@@ -189,3 +194,4 @@ class CoachingTests(unittest.IsolatedAsyncioTestCase):
             with self.assertRaises(ValueError):await run_coaching(self.input())
 
 if __name__=="__main__":unittest.main()
+

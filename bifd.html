@@ -138,6 +138,21 @@ body:has(> #coach-pack-preview:not([hidden])) > :is(header,main){display:none}
 @media(max-width:450px){#agent-office{padding:9px}.office-floor{padding:8px}.office-stations{grid-template-columns:repeat(2,minmax(0,1fr))}.office-desk strong{font-size:12px}}
 @media(prefers-reduced-motion:reduce){#agent-office * ,#agent-office *:after{animation:none!important}}
 @media print{#agent-office,#office-toggle{display:none!important}}
+#agent-office [hidden]{display:none!important}
+.office-tools{display:flex;flex-wrap:wrap;margin:6px 0}
+.office-tools button{font-size:13px;background:#24495b;border-color:#63909c;padding:9px 12px}
+#office-stage{position:relative;aspect-ratio:1.42;background:radial-gradient(ellipse at center,#426478,#172f41);border-radius:12px;overflow:hidden}
+#office-canvas{width:100%;height:100%;touch-action:pan-y;cursor:grab}
+.desk-tag{position:absolute;transform:translate(-50%,-50%);border-radius:5px;padding:3px 6px;background:#163044;color:white;font-size:clamp(9px,1.2vw,13px);font-weight:650;white-space:nowrap;pointer-events:none}
+.desk-tag[data-phase=running]{background:#92ffe4;color:#083c3a}
+.desk-tag[data-phase=complete]{background:#096251}
+.desk-tag[data-phase=pending]{background:#ffc668;color:#39220c}
+.desk-tag[data-phase=failed],.desk-tag[data-phase=cancelled]{background:#932c30}
+#office-mode,#office-readout,#office-history{font-size:14px;margin:8px 0;color:#d2e7ef}
+#office-mode[data-replay=yes]{padding:9px;background:#ffe0a7;color:#492c00;font-weight:700;border-radius:6px}
+#office-history summary{cursor:pointer;color:#abf1db}
+#office-log{max-height:190px;overflow:auto;line-height:1.6;padding-left:26px}
+@media(max-width:600px){#office-stage{aspect-ratio:1.13}.desk-tag{padding:2px 3px;font-size:clamp(8px,2.4vw,11px)}#agent-office{margin-inline:-12px}}
 </style></head><body><header><a href="/">← Portfolio</a><h1>BiFD Outcomes Testing & Governance</h1><p>Motor finance quality assurance · Evidence capture prototype</p></header><main><section id="mode-nav" class="mode-nav" aria-label="Demonstration modes"><h2>Choose a demonstration mode</h2><div class="grid"><button type="button" id="mode-live" aria-pressed="true"><strong>Live agentic QA</strong><span>Load fictional evidence, run eight agents and review findings.</span></button><button type="button" id="mode-mi" aria-pressed="false"><strong>MI &amp; outcomes intelligence</strong><span>Explore twelve authored simulations and coaching themes.</span></button></div></section><div id="live-view">
 <section><div class="warning"><strong>Fictional data only.</strong> Never enter real customer information, recordings, account numbers, employer notes or confidential case details. Removing names does not make real case information safe. Running the live review sends fictional notes to the Render server and OpenAI API.</div><p class="muted">Independent portfolio prototype; not BMW methodology or FCA-approved software.</p><h2>Sample evidence for live QA</h2>
 <p>Load fictional case evidence and call notes, then confirm the data and run the live review.</p>
@@ -153,8 +168,17 @@ body:has(> #coach-pack-preview:not([hidden])) > :is(header,main){display:none}
 <button type="button" class="secondary" id="jump-mi">View outcomes dashboard</button></section>
 <section id="agent-team" aria-labelledby="agent-heading"><div class="agent-heading"><div><h2 id="agent-heading">Live agentic command centre</h2><p class="muted">Six specialist reviewers, followed by lead QA and an independent governance challenge. The final decision remains with you.</p></div><span id="agent-total" class="status-pill na" aria-live="polite">8 agents configured</span></div><button type="button" id="office-toggle" class="secondary" aria-expanded="false" aria-controls="agent-office">Open live agent office</button>
 <div id="agent-office" hidden>
- <div class="office-top"><div><h3>Live agent office</h3><p>Illustrated workstations · actual workflow events</p></div><span id="office-progress">Ready</span></div>
- <div class="office-floor">
+ <div class="office-top"><div><h3 id="office-title">Live agent office</h3><p id="office-caption">Illustrated workstations · actual workflow events</p></div><span id="office-progress">Ready</span></div>
+ <div class="office-tools">
+  <button type="button" id="office-view">Use 2D</button>
+  <button type="button" id="office-home" hidden>Reset camera</button>
+  <button type="button" id="office-replay" disabled>Replay last run</button>
+ </div>
+ <p id="office-mode"></p>
+ <div id="office-stage" hidden><canvas id="office-canvas" aria-label="3D QA office. Drag horizontally to rotate."></canvas></div>
+ <div id="office-readout" aria-live="polite"></div>
+ <details id="office-history"><summary>Workflow activity</summary><ol id="office-log"></ol></details>
+ <div class="office-floor" id="office-floor">
   <p class="office-zone">Specialist review floor · parallel working</p>
   <div id="office-specialists" class="office-stations"></div>
   <div id="office-to-lead" class="office-route">Awaiting specialist findings</div>
@@ -225,6 +249,7 @@ const agentEvidence={"Investigation":"Case records and call observations","Affor
 function setMode(mode,scroll=true){
  const mi=mode==="mi";$("live-view").hidden=mi;$("demo-dashboard").hidden=!mi;
  $("mode-live").setAttribute("aria-pressed",!mi);$("mode-mi").setAttribute("aria-pressed",mi);
+ if(officeOpen)officeDisplay();
  if(scroll)$(mi?"demo-dashboard":"mode-nav").scrollIntoView({behavior:"instant"});
 }
 $("mode-live").onclick=()=>setMode("live");$("mode-mi").onclick=()=>setMode("mi");$("jump-mi").onclick=()=>setMode("mi");
@@ -280,11 +305,144 @@ function renderOffice(state,consulted){
  $("office-event").textContent=state==="ready"?"Run a fictional live QA case to watch the agents work.":failed?"Review did not finish. No assessment delivered to human QA.":complete?(streamed?"Provisional assessment delivered. Human QA must review and confirm.":"Assessment received; live events were unavailable. No live handovers were replayed."):"Waiting for server events. Specialist reviewers run in parallel.";
  $("office-results").hidden=!complete;
 }
+// Only whitelisted workflow metadata is retained for replay in this tab.
+let officeState="ready",officeRecording=[],officeSaved=[],officeTimer=null;
+let officeLoading=false,office2D=false,officeReason="",officePending=false;
+const motionQuery=window.matchMedia("(prefers-reduced-motion: reduce)");
+const replayKey="bifd-office-v1";
+function officeFallback(message){
+ officeReason=message;office2D=true;officeDisplay();
+}
+function officeDisplay(){
+ const replay=officeTimer!==null;
+ const use3D=!!window.officeScene&&!office2D&&!motionQuery.matches;
+ $("office-stage").hidden=!use3D;
+ $("office-floor").hidden=use3D;
+ $("office-home").hidden=!use3D;
+ $("office-view").textContent=office2D?"Use 3D":"Use 2D";
+ $("office-view").disabled=motionQuery.matches||!!officeReason;
+ $("office-title").textContent=replay?"Recorded office walkthrough":"Live agent office";
+ $("office-caption").textContent=replay?"Playback timing is shortened. No model requests.":"Illustrated workstations · actual workflow events";
+ $("office-mode").dataset.replay=replay?"yes":"no";
+ $("office-mode").textContent=replay?"Recorded run · not live":motionQuery.matches?"2D · reduced motion":officeReason|| (use3D?"3D office · drag to rotate":office2D?"2D office":"Loading 3D office…");
+ $("office-replay").disabled=!replay&&(!officeSaved.length||officeState==="running");
+ $("office-replay").title=officeSaved.length?"Replay workflow events from the last completed review in this tab":"Complete a streamed review to enable replay in this tab";
+ $("office-replay").textContent=replay?"Exit replay":"Replay last run";
+ $("office-event").hidden=replay||officeState==="running"&&liveStages.size>0;
+ $("office-results").hidden=replay||officeState!=="complete";
+ window.officeScene?.show(officeOpen&&use3D&&!$("live-view").hidden);
+ officeSync();
+}
+function officeSync(){
+ window.officeScene?.update(officeNames.map(n=>officeDesks.get(n).desk.dataset.state));
+}
+function officeLoad(){
+ officeDisplay();
+ if(!document.head||office2D||motionQuery.matches||officeLoading||window.officeScene)return;
+ officeLoading=true;
+ function script(url,ready,hash){
+  const node=document.createElement("script");
+  if(hash){node.integrity=hash;node.crossOrigin="anonymous";node.referrerPolicy="no-referrer"}
+  node.src=url;node.onload=ready;
+  node.onerror=()=>officeFallback("3D unavailable. Showing 2D.");
+  document.head.append(node);
+ }
+ script("https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js",()=>{
+  script("/bifd/office3d.js",()=>{if(!window.officeScene)officeFallback("WebGL unavailable. Showing 2D.")});
+ },"sha384-qOkzR5Ke/XkQxuGVJ9hpFEpDlcoLtWwVYhnJf06cLIZa2vaIptSqaubivErzmD5O");
+}
+motionQuery.addEventListener?.("change",()=>{if(officeOpen)officeLoad()});
+$("office-view").onclick=()=>{office2D=!office2D;officeLoad()};
+function cleanActivity(e){
+ const names=officeNames.slice(0,8),ids=Array.from({length:20},(_,i)=>"Q"+String(i+1).padStart(2,"0"));
+ const pick=list=>ids.filter(id=>Array.isArray(list)&&list.includes(id));
+ if(e.type==="agent"&&names.includes(e.name)&&["running","complete","failed","cancelled"].includes(e.state))return {type:e.type,name:e.name,state:e.state};
+ if(e.type==="handover"&&officeNames.slice(6).includes(e.target))return {type:e.type,target:e.target};
+ if(e.type==="challenge")return {type:e.type,questions:pick(e.questions),summary_supported:e.summary_supported===true};
+ if(["assignment","checked"].includes(e.type)&&names.slice(0,6).includes(e.name))return {
+  type:e.type,name:e.name,questions:pick(e.questions),matched:pick(e.matched),
+  sources:(configuredSources[e.name]||[]).filter(id=>Array.isArray(e.sources)&&e.sources.includes(id))};
+}
+function officeActivity(e,replay=false,restore=false){
+ const entry=cleanActivity(e);if(!entry)return;
+ const {type,name,questions,matched,target,state,sources}=entry;
+ if(!replay&&!restore)officeRecording.push(entry);
+ let text;
+ if(type==="agent"){
+  text=name+" · "+({running:"reviewing",complete:"output returned",failed:"failed",cancelled:"cancelled"})[state];
+  if(replay)setOfficeDesk(name,state,text.split(" · ")[1]);
+ }else if(type==="assignment")text=name+" · "+questions.join(", ")+" · "+sources.join(", ");
+ else if(type==="checked")text=name+" · matched excerpts for "+(matched.join(", ")||"no questions")+" ("+matched.length+"/"+questions.length+").";
+ else if(type==="challenge")text="Governance · "+(questions.length?"check "+questions.join(", "):"no question challenges")+(entry.summary_supported?"":" · summary needs review");
+ else{
+  if(target==="Human QA"&&!replay){officePending=true;return}
+  text="Handed to "+target;
+  window.officeScene?.handover(target);
+  if(replay){
+   const id=["office-to-lead","office-to-governance","office-to-human"][officeNames.indexOf(target)-6];
+   officeRoute(id,true,text,true);
+   if(target==="Human QA")setOfficeDesk(target,"pending","Review required");
+  }
+ }
+ const row=document.createElement("li");row.textContent=text;$("office-log").append(row);
+ $("office-readout").textContent=text;
+ if(replay){officeSync();$("office-progress").textContent=officeNames.slice(0,8).filter(n=>officeDesks.get(n).desk.dataset.state==="complete").length+" / 8 outputs returned"}
+}
+function officeClear(){
+ if(officeTimer!==null)clearTimeout(officeTimer);
+ officeTimer=null;officePending=false;window.officeScene?.reset();
+ $("office-log").replaceChildren();$("office-readout").textContent="";
+}
+function officeFinish(){
+ if(!officePending)return;
+ const row=document.createElement("li");row.textContent="Provisional assessment delivered to human QA";$("office-log").append(row);
+ officePending=false;window.officeScene?.handover("Human QA");
+ $("office-readout").textContent="Provisional findings delivered to human QA.";
+ if(officeRecording.some(e=>e.type==="agent")){
+  officeSaved=officeRecording.slice();
+  try{sessionStorage.setItem(replayKey,JSON.stringify(officeSaved))}catch{}
+ }
+ officeDisplay();
+}
+function officeHuman(){
+ if(!lastResult||officeTimer!==null||officeState!=="complete")return;
+ const n=reviewedFindings().length,total=lastResult.findings.length;
+ const confirmed=total>0&&n===total;
+ setOfficeDesk("Human QA",confirmed?"complete":"pending",confirmed?"Questions confirmed":n?n+"/"+total+" confirmed":"Review required");
+ if(!n){$("office-readout").textContent="Provisional assessment · human review required";officeSync();return}
+ $("office-readout").textContent=confirmed?"Questions confirmed · final decision stays with human QA.":n+"/"+total+" questions confirmed · human review required";
+ officeSync();
+}
+function exitReplay(){
+ officeClear();
+ renderOffice(officeState,lastResult?.agents_consulted||[]);
+ for(const e of officeRecording)if(e.type!=="handover")officeActivity(e,false,true);
+ renderOffice(officeState,lastResult?.agents_consulted||[]);
+ officeHuman();officeDisplay();
+}
+$("office-replay").onclick=()=>{
+ if(officeTimer!==null){exitReplay();return}
+ if(!officeSaved.length||officeState==="running")return;
+ officeClear();renderOffice("ready",[]);
+ officeTimer=0;officeDisplay();let i=0;
+ function step(){
+  const e=officeSaved[i++];officeActivity(e,true);
+  if(i<officeSaved.length)officeTimer=setTimeout(step,e.type==="handover"?1650:480);
+  else $("office-readout").textContent="Replay finished · human review required in the recorded workflow.";
+ }
+ step();
+};
+try{
+ const stored=JSON.parse(sessionStorage.getItem(replayKey)||"[]");
+ if(Array.isArray(stored)&&stored.length<=80&&stored.at(-1)?.target==="Human QA")officeSaved=stored.map(cleanActivity).filter(Boolean);
+}catch{}
+
 function officeScroll(id){$(id).scrollIntoView({behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});}
 function setOfficeOpen(open,scroll=false){
  officeOpen=open;$("agent-office").hidden=!officeOpen;
  $("office-toggle").setAttribute("aria-expanded",String(officeOpen));
  $("office-toggle").textContent=officeOpen?"Close live agent office":"Open live agent office";
+ if(open)officeLoad();else{if(officeTimer!==null)exitReplay();officeDisplay()}
  if(officeOpen&&scroll)officeScroll("agent-office");
 }
 $("office-toggle").onclick=()=>setOfficeOpen(!officeOpen,true);
@@ -293,7 +451,14 @@ $("office-results").onclick=()=>{officeScroll("results");$("assessment-heading")
 
 function renderAgentTeam(state="ready",consulted=[],assigned=configuredSources){
  if(state==="ready")liveStages.clear();
+ if(state==="ready"){officeClear();officeRecording=[];$("office-mode").dataset.replay="no";$("office-event").hidden=false;$("office-replay").textContent="Replay last run"}
+ officeState=state;
+ $("office-event").hidden=state==="running"&&liveStages.size>0;
+ if(state==="ready"&&officeOpen)officeDisplay();
  renderOffice(state,consulted);
+ officeSync();
+ $("office-replay").disabled=!officeSaved.length||state==="running";
+ if(state==="failed"){window.officeScene?.reset();$("office-readout").textContent="Review stopped before delivery."}
  const completed=new Set(consulted);
  for(const id of ["specialist-team","lead-team"])$(id).replaceChildren();
  for(const [i,agent] of agentTeam.entries()){
@@ -377,6 +542,7 @@ function reviewedFindings(){
 }
 
 function updateFindingReview(){
+ officeHuman();
  const reviewed=reviewedFindings();
  $("finding-review-progress").textContent=reviewed.length+" of "+lastResult.findings.length+" questions confirmed.";
  refreshCoaching({findings:reviewed});
@@ -726,8 +892,10 @@ async function readReviewResponse(response,epoch){
   if(!line.trim())return;
   const e=JSON.parse(line);
   if(epoch!==revision)return;
+  officeActivity(e);
   if(e.type==="agent"&&agentTeam.some(a=>a[0]===e.name)&&["running","complete","failed","cancelled"].includes(e.state)){
    liveStages.set(e.name,e.state);renderAgentTeam("running");
+   $("office-event").hidden=true;
    $("office-event").textContent=e.name+" · "+({running:"started review",complete:"returned output",failed:"review failed",cancelled:"review cancelled"})[e.state];
   }else if(e.type==="result")result=e.result;
   else if(e.type==="error")throw new Error(e.message||"Review failed.");
@@ -739,7 +907,7 @@ async function readReviewResponse(response,epoch){
   return result;
  }finally{try{await reader.cancel()}catch{}}
 }
-$("run").onclick=async()=>{const evidence=prepare();if(!evidence)return;const body={agreement:evidence.agreement,synthetic_confirmed:true,case:evidence.case,calls:evidence.calls.map(({source,...call})=>call)};const epoch=revision;const controller=new AbortController();active=controller;$("run-office").disabled=$("run").disabled=true;$("status").textContent="Running specialist reviews and governance checks…";renderAgentTeam("running");if(officeOpen)officeScroll("agent-office");try{const response=await fetch("/api/bifd/run",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/x-ndjson"},body:JSON.stringify(body),cache:"no-store",signal:controller.signal});if(epoch!==revision)return;if(!response.ok){const messages={403:"Access denied.",429:"Review limit reached.",503:"Live review is not enabled.",400:"Evidence validation failed.",413:"Evidence is too large."};throw new Error(messages[response.status]||"Review could not complete.")}const result=await readReviewResponse(response,epoch);if(epoch!==revision||!result)return;render(result);$("status").textContent="Provisional review completed. Human approval required."}catch(err){if(epoch===revision){renderAgentTeam("failed");lastResult=null;$("results").hidden=true;$("status").textContent=err.message==="Failed to fetch"?"Network error. No assessment approved.":err.message}}finally{if(epoch===revision){active=null;$("run-office").disabled=$("run").disabled=false}}};
+$("run").onclick=async()=>{const evidence=prepare();if(!evidence)return;const body={agreement:evidence.agreement,synthetic_confirmed:true,case:evidence.case,calls:evidence.calls.map(({source,...call})=>call)};const epoch=revision;const controller=new AbortController();active=controller;$("run-office").disabled=$("run").disabled=true;$("status").textContent="Running specialist reviews and governance checks…";renderAgentTeam("running");if(officeOpen)officeScroll("agent-office");try{const response=await fetch("/api/bifd/run",{method:"POST",headers:{"Content-Type":"application/json","Accept":"application/x-ndjson"},body:JSON.stringify(body),cache:"no-store",signal:controller.signal});if(epoch!==revision)return;if(!response.ok){const messages={403:"Access denied.",429:"Review limit reached.",503:"Live review is not enabled.",400:"Evidence validation failed.",413:"Evidence is too large."};throw new Error(messages[response.status]||"Review could not complete.")}const result=await readReviewResponse(response,epoch);if(epoch!==revision||!result)return;render(result);officeFinish();officeHuman();$("status").textContent="Provisional review completed. Human approval required."}catch(err){if(epoch===revision){renderAgentTeam("failed");lastResult=null;$("results").hidden=true;$("status").textContent=err.message==="Failed to fetch"?"Network error. No assessment approved.":err.message}}finally{if(epoch===revision){active=null;$("run-office").disabled=$("run").disabled=false}}};
 function report(){if(!lastResult)return null;const decision=$("decision").value,rationale=$("reviewer").value.trim(),confirmed=reviewedFindings();if(decision&&confirmed.length!==lastResult.findings.length){$("finding-review-controls").open=true;alert("Confirm each QA question and give a reason for any changed outcome before using the final decision.");return null}if(decision&&!rationale){alert("Enter a reviewer rationale before exporting a final decision.");return null}if(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}|(?:\+?44\s?7\d{3}|07\d{3})[\s-]?\d{3}[\s-]?\d{3}|\b\d{8,}\b/i.test(rationale)){alert("Possible identifier in reviewer rationale. Remove it.");return null}return {prototype:"Fictional BiFD QA only",ai_assessment:lastResult,reviewed_findings:confirmed,human_decision:decision||"Pending human review",human_rationale:rationale}}
 $("print").onclick=()=>{const data=report();if(!data)return;const panel=$("print-human");panel.replaceChildren();line(panel,"Final human decision",data.human_decision);line(panel,"Reviewer rationale",data.human_rationale||"Not recorded");for(const finding of data.reviewed_findings){const original=data.ai_assessment.findings.find(x=>x.question_id===finding.question_id);line(panel,finding.question_id+" — confirmed QA outcome",finding.status);if(finding.status!==original.status){line(panel,"Provisional AI outcome",original.status);line(panel,"Reason for change",finding.rationale)}}const disclosures=["assessment-narrative","governance-detail",...Array.from(document.querySelectorAll("#findings .decision-trail details"))].map(item=>typeof item==="string"?$(item):item);const states=disclosures.map(item=>item.open);disclosures.forEach(item=>item.open=true);try{window.print()}finally{disclosures.forEach((item,i)=>item.open=states[i])}};addCall();
 </script><script src="/bifd/demo.js"></script></body></html>

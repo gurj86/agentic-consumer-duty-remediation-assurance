@@ -66,7 +66,7 @@ async def bifd_run(request: Request):
             def progress(name, state):
                 queue.put_nowait({"type": "agent", "name": name, "state": state})
             async def execute():
-                return await asyncio.wait_for(run_bifd(case, progress=progress), timeout=150)
+                return await asyncio.wait_for(run_bifd(case, progress=progress, activity=queue.put_nowait), timeout=150)
             task = asyncio.create_task(execute())
             try:
                 while not task.done() or not queue.empty():
@@ -78,6 +78,7 @@ async def bifd_run(request: Request):
                             yield '{"type":"heartbeat"}\n'
                 result = await task
                 _bifd_stats["completed"] += 1
+                yield '{"type":"handover","target":"Human QA"}\n'
                 yield json.dumps({"type": "result", "result": result.model_dump()}) + "\n"
             except asyncio.CancelledError:
                 _bifd_stats["failed"] += 1
@@ -141,6 +142,12 @@ async def bifd_coaching(request: Request):
 @app.get("/bifd", response_class=HTMLResponse)
 async def bifd_page():
     return HTMLResponse(Path(__file__).with_name("bifd.html").read_text(encoding="utf-8"), headers={"Cache-Control": "no-store"})
+
+
+@app.get("/bifd/office3d.js", include_in_schema=False)
+async def bifd_office_script():
+    return Response(Path(__file__).with_name("bifd_office3d.js").read_bytes(),
+                    media_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/bifd/demo.js", include_in_schema=False)
@@ -1064,5 +1071,6 @@ async def consumer_duty_report(payload: dict):
 @app.post("/api/review")
 async def legacy_consumer_duty_review(case: ConsumerDutyCaseInput, request: Request):
     return await consumer_duty_review(case, request)
+
 
 
