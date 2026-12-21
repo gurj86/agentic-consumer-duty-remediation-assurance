@@ -162,7 +162,11 @@ def overall(findings):
     if any(f.status=="Further review" for f in findings) or not any(f.status=="Pass" for f in findings):return "Further review"
     return "Pass"
 
-async def run_bifd(case, progress=None):
+async def run_bifd(case, progress=None, activity=None):
+    def notify(kind, **fields):
+        if activity is not None:
+            activity({"type": kind, **fields})
+
     def emit(name, state):
         if progress is not None:
             progress(name, state)
@@ -193,9 +197,13 @@ async def run_bifd(case, progress=None):
         emit(name, "complete")
         return run.final_output
     async def specialist(name,ids):
+        notify("assignment", name=name, questions=ids, sources=AGENT_SOURCES[name])
         tasks=json.dumps({q:QUESTIONS[q] for q in ids})
         output=await invoke(name,"Assess exactly these assigned QA questions: "+tasks,SpecialistResult,evidence)
-        return validate_findings(output.findings,ids,sources,AGENT_SOURCES[name])
+        checked=validate_findings(output.findings,ids,sources,AGENT_SOURCES[name])
+        notify("checked", name=name, questions=ids,
+               matched=[f.question_id for f in checked if f.evidence])
+        return checked
     # Run independent specialists concurrently to reduce overall latency.
     jobs=[asyncio.create_task(specialist(name,ids)) for name,ids in SPECIALISTS]
     try:
@@ -206,7 +214,9 @@ async def run_bifd(case, progress=None):
             if not job.done():job.cancel()
         await asyncio.gather(*jobs,return_exceptions=True)
     findings.sort(key=lambda f:f.question_id)
+    notify("handover", target="Lead QA")
     summary=await invoke("Lead QA","Summarise provisional findings whose excerpts were mechanically matched to supplied notes, never call these independently validated or approved, distinguish actual and potential harm, and draft constructive feedback. Do not override statuses or introduce new evidence. State actual harm not established if evidence is insufficient.",Summary,evidence+"\nProvisional findings with excerpt checks:\n"+json.dumps([f.model_dump() for f in findings]))
+    notify("handover", target="Independent governance")
     audit=await invoke("Independent governance","Challenge unsupported decisions, contradictory evidence, applicability and harm inference. Review the draft summary as well as the questions. Set summary_supported false if ANY summary claim is unsupported, including harm or causation. Return affected question IDs only when the specific status or rationale is unsupported; distinguish wording concerns from substantive errors. Do not challenge a finding solely because a different question has a gap. A Further review finding is already unresolved: retain it unless its rationale makes a specific unsupported factual claim. Missing additional evidence does not invalidate a narrowly supported finding. Explicitly documented absence of an action is evidence, not merely an absence of documentation. Assess each question separately; do not use a blanket challenge to express general caution or a summary concern. Do not demand original audio or documents beyond the supplied fictional QA observations. Exact excerpts were already mechanically checked; focus on their meaning. Use only exact question IDs Q01 through Q20. If a finding is supported, do not list it as challenged. There is no target number of challenges. For each challenged question, add one question_explanations entry with the same question ID and a plain-English explanation of what the evidence does not show or what the reviewer should check. Keep each explanation to one or two short sentences. Put any detailed reasoning and sources in concerns. Do not replace facts.",Governance,evidence+"\nFindings:\n"+json.dumps([f.model_dump() for f in findings])+"\nDraft summary:\n"+summary.model_dump_json())
     # A malformed governance ID is an audit-level control exception, not evidence
     # that every independently assessed question is wrong.
@@ -246,6 +256,7 @@ async def run_bifd(case, progress=None):
     recommendation=overall(findings)
     if (audit.concerns or not audit.summary_supported) and recommendation=="Pass":
         recommendation="Further review"
+    notify("challenge", questions=sorted(challenged), summary_supported=audit.summary_supported)
     return QAResult(recommendation=recommendation,findings=findings,summary=summary,governance=audit,agents_consulted=consulted,references=REFERENCES,original_challenged_findings=original_challenged,agent_sources=AGENT_SOURCES)
 
 
@@ -328,3 +339,4 @@ async def run_coaching(case):
             if not value.strip() or len(value)>1000:
                 raise ValueError("Invalid coaching output.")
     return result
+
